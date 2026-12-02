@@ -73,6 +73,8 @@ Página pública, só com dados agregados. Mostra o QR code do link de voto, o t
 Layout da planilha real do Res. São Lucas:
 
 - Uma aba por bloco, de `Bloco 01` a `Bloco 04`. O bloco vem do nome da aba. As abas `Folha1` (oculta, tipologias) e `0` (vazia) são ignoradas.
+- Loteamento usa o mesmo layout com abas `Quadra 01`, `Quadra 02`...; a quadra faz o papel do bloco.
+- Comentários de célula nunca são lidos. Planilha gerada fora do Excel pode guardá-los num caminho que o leitor não aceita; o importador tira o vínculo deles antes de ler.
 - As linhas 1 a 5 são legenda. O cabeçalho fica na linha 6 e os dados começam na 7.
 - As colunas são lidas pela posição, nunca pelo nome: há dois cabeçalhos "CPF".
 

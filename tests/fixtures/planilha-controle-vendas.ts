@@ -108,9 +108,10 @@ function linhasDoBloco(bloco: number): Linha[] {
       conjuge: undefined,
       documentoConjuge: undefined,
     });
-    // CPF com 10 e com 12 dígitos.
+    // CPF com 10 e com 12 dígitos. O de 10 não fica válido nem com o zero
+    // inicial, que o importador completa quando o Excel o perde.
     Object.assign(ap("202"), {
-      documento: "1234567890",
+      documento: "1234567899",
       conjuge: undefined,
       documentoConjuge: undefined,
     });

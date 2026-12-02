@@ -160,7 +160,7 @@ export function Importador({ empreendimentoId }: { empreendimentoId: number }) {
         </div>
         <p className={estilos.texto}>
           {modelo === "controle_vendas"
-            ? "Uma aba por bloco (Bloco 01, Bloco 02...), cabeçalho na linha 6, unidade na coluna A, comprador em E e F, cônjuge em H e I. As outras colunas nunca são importadas."
+            ? "Uma aba por bloco ou quadra (Bloco 01, Quadra 01...), cabeçalho na linha 6, unidade na coluna A, comprador em E e F, cônjuge em H e I. As outras colunas nunca são importadas."
             : "Escolha a linha do cabeçalho e as colunas de cada informação. O bloco vem de uma coluna ou do nome da aba."}
         </p>
         <div className={estilos.acoes}>

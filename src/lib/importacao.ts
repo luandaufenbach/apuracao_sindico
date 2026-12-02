@@ -4,6 +4,7 @@
 // que o operador confere a prévia.
 import { eq, inArray, sql } from "drizzle-orm";
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 import { z } from "zod";
 
 import { db, type Executor, type Transacao } from "@/db";
@@ -41,7 +42,10 @@ function textoCelula(valor: ExcelJS.CellValue): string {
   }
   if (valor instanceof Date) return valor.toISOString().slice(0, 10);
   if ("richText" in valor) return valor.richText.map((t) => t.text).join("");
-  if ("hyperlink" in valor) return valor.text;
+  // Link sem texto (comum em e-mail de planilha gerada fora do Excel) vira "".
+  if ("hyperlink" in valor) {
+    return textoCelula((valor.text ?? null) as ExcelJS.CellValue);
+  }
   if ("formula" in valor || "sharedFormula" in valor) {
     return valor.result === undefined ? "" : textoCelula(valor.result);
   }
@@ -50,10 +54,29 @@ function textoCelula(valor: ExcelJS.CellValue): string {
 
 const limpar = (texto: string) => texto.replace(/\s+/g, " ").trim();
 
+/** Vínculo de uma aba com os comentários de célula (ou o desenho deles). */
+const VINCULO_COMENTARIO =
+  /<Relationship\b[^>]*?\/relationships\/(?:comments|vmlDrawing)"[^>]*?(?:\/>|>\s*<\/Relationship>)/g;
+
+/**
+ * Planilha gerada fora do Excel pode guardar os comentários de célula num
+ * caminho que o exceljs não acha (`/xl/comments/comment1.xml`), e aí ele quebra
+ * ao abrir. Comentário nunca é importado: tira das abas o vínculo com eles.
+ */
+async function semComentarios(conteudo: Uint8Array): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(conteudo);
+  for (const arquivo of zip.file(/^xl\/worksheets\/_rels\/[^/]+\.rels$/)) {
+    const xml = await arquivo.async("string");
+    zip.file(arquivo.name, xml.replace(VINCULO_COMENTARIO, ""));
+  }
+  return zip.generateAsync({ type: "nodebuffer" });
+}
+
 async function lerXlsx(conteudo: Uint8Array): Promise<Planilha> {
   const livro = new ExcelJS.Workbook();
   try {
-    await livro.xlsx.load(Buffer.from(conteudo) as unknown as ExcelJS.Buffer);
+    const limpo = await semComentarios(conteudo);
+    await livro.xlsx.load(limpo as unknown as ExcelJS.Buffer);
   } catch {
     throw new EntradaInvalida("Não deu para ler o arquivo .xlsx.");
   }
@@ -175,7 +198,8 @@ export const opcaoImportacao = z.discriminatedUnion("modelo", [
 export type OpcaoImportacao = z.infer<typeof opcaoImportacao>;
 
 /**
- * Planilha "Controle de Vendas": uma aba por bloco, cabeçalho na linha 6 e
+ * Planilha "Controle de Vendas": uma aba por bloco ou quadra (`Bloco 01`,
+ * `Quadra 01`; o nome da aba vira o bloco), cabeçalho na linha 6 e
  * colunas pela posição (há dois cabeçalhos "CPF"): A unidade, B status,
  * E comprador, F CPF/CNPJ, H cônjuge, I CPF do cônjuge.
  */
@@ -185,7 +209,7 @@ export function mapeamentoControleVendas(
   return {
     linhaCabecalho: 6,
     abas: planilha.abas
-      .filter((a) => !a.oculta && /^bloco\s*\d+$/i.test(a.nome))
+      .filter((a) => !a.oculta && /^(?:bloco|quadra)\s*\d+$/i.test(a.nome))
       .map((a) => a.nome),
     colunas: {
       bloco: null,
@@ -240,6 +264,17 @@ type Descartada = LinhaIgnorada & { box: boolean };
 
 const CESSAO = /^(.*?)\s*-\s*cess[ãa]o\b\s*(.*)$/i;
 
+/**
+ * CPF ou CNPJ que o Excel guardou como número e perdeu os zeros à esquerda.
+ * Só vale se o documento completado passar no dígito verificador.
+ */
+function documentoSemZeroInicial(texto: string): string | null {
+  const numeros = normalizarDocumento(texto);
+  if (!/^\d{9,13}$/.test(numeros)) return null;
+  const tamanho = numeros.length < 11 ? 11 : 14;
+  return validarDocumento(numeros.padStart(tamanho, "0"))?.documento ?? null;
+}
+
 /** Documento como veio; inválido vira null com aviso (entra "só pela mesa"). */
 function lerDocumento(
   texto: string,
@@ -249,6 +284,13 @@ function lerDocumento(
   if (!texto) return null;
   const doc = validarDocumento(texto);
   if (doc) return doc.documento;
+  const completado = documentoSemZeroInicial(texto);
+  if (completado) {
+    avisos.push(
+      `Documento ${quem} sem o zero inicial (a planilha guardou como número): corrigido.`,
+    );
+    return completado;
+  }
   const tamanho = normalizarDocumento(texto).length;
   const motivo =
     tamanho === 11 || tamanho === 14
@@ -354,7 +396,7 @@ export function analisarPlanilha(
   if (lidas.length === 0) {
     throw new EntradaInvalida(
       opcao.modelo === "controle_vendas"
-        ? 'Nenhuma aba "Bloco 01", "Bloco 02"... no arquivo. Use o mapeamento manual.'
+        ? 'Nenhuma aba "Bloco 01", "Quadra 01"... no arquivo. Use o mapeamento manual.'
         : "Nenhuma das abas escolhidas está no arquivo.",
     );
   }
