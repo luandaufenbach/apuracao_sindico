@@ -1,5 +1,6 @@
 # Arquivos de terceiros, gerados ou mantidos à mão fora do Prettier.
 .claude/
+eslint-rules/
 docs/
 src/ui/lumen/
 src/db/migrations/
