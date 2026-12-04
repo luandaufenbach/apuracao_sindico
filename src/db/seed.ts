@@ -5,8 +5,14 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { and, eq, notLike } from "drizzle-orm";
 
-import { cpfValido, digitosCnpj, digitosCpf } from "../lib/documento";
 import { apagarEmpreendimentos } from "./apagar";
+import {
+  embaralhar,
+  nomePessoa,
+  novoCnpj,
+  novoCpf,
+  sorteio,
+} from "./dados-ficticios";
 import { db } from "./index";
 import {
   apartamento,
@@ -29,90 +35,6 @@ if (process.env.NODE_ENV === "production") {
   throw new Error("O seed usa dados fictícios e não roda em produção.");
 }
 
-// Sorteio determinístico (mulberry32): o seed gera sempre os mesmos dados.
-let estado = 2026;
-function sorteio(): number {
-  estado = (estado + 0x6d2b79f5) | 0;
-  let t = Math.imul(estado ^ (estado >>> 15), 1 | estado);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-const umDe = <T>(lista: readonly T[]): T =>
-  lista[Math.floor(sorteio() * lista.length)];
-function embaralhar<T>(lista: T[]): T[] {
-  for (let i = lista.length - 1; i > 0; i--) {
-    const j = Math.floor(sorteio() * (i + 1));
-    [lista[i], lista[j]] = [lista[j], lista[i]];
-  }
-  return lista;
-}
-
-const NOMES = [
-  "Ana",
-  "Bruno",
-  "Carla",
-  "Diego",
-  "Elisa",
-  "Fábio",
-  "Gabriela",
-  "Heitor",
-  "Isabela",
-  "João",
-  "Karina",
-  "Lucas",
-  "Marina",
-  "Nelson",
-  "Olívia",
-  "Paulo",
-  "Renata",
-  "Sérgio",
-  "Tatiane",
-  "Vitor",
-];
-const SOBRENOMES = [
-  "Almeida",
-  "Barros",
-  "Cardoso",
-  "Duarte",
-  "Esteves",
-  "Farias",
-  "Gonçalves",
-  "Horta",
-  "Lacerda",
-  "Moreira",
-  "Nogueira",
-  "Pacheco",
-  "Queiroz",
-  "Rezende",
-  "Siqueira",
-  "Teixeira",
-  "Vasconcelos",
-];
-const nomePessoa = () =>
-  `${umDe(NOMES)} ${umDe(SOBRENOMES)} ${umDe(SOBRENOMES)}`;
-
-const usados = new Set<string>();
-function novoCpf(): string {
-  for (;;) {
-    let base = "";
-    for (let i = 0; i < 9; i++) base += Math.floor(sorteio() * 10);
-    const cpf = base + digitosCpf(base);
-    if (!usados.has(cpf) && cpfValido(cpf)) {
-      usados.add(cpf);
-      return cpf;
-    }
-  }
-}
-function novoCnpj(alfanumerico: boolean): string {
-  const caracteres = alfanumerico
-    ? "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    : "0123456789";
-  let raiz = "";
-  for (let i = 0; i < 8; i++) raiz += umDe([...caracteres]);
-  const base = `${raiz}0001`;
-  return base + digitosCnpj(base);
-}
-
 type CompradorSeed = { nome: string; documento: string | null };
 type ApartamentoSeed = {
   bloco: string;
@@ -121,7 +43,8 @@ type ApartamentoSeed = {
   compradores: CompradorSeed[];
 };
 
-function montarApartamentos(): ApartamentoSeed[] {
+/** 4 blocos, 11 andares, 4 unidades por andar; o 102 de cada bloco é PCD. */
+function gradeDeApartamentos(): ApartamentoSeed[] {
   const aptos: ApartamentoSeed[] = [];
   for (let b = 1; b <= 4; b++) {
     for (let andar = 1; andar <= 11; andar++) {
@@ -137,7 +60,11 @@ function montarApartamentos(): ApartamentoSeed[] {
       }
     }
   }
+  return aptos;
+}
 
+/** O comprador principal de cada apartamento, em ordem aleatória. */
+function distribuirCompradores(aptos: ApartamentoSeed[]): void {
   const fila = embaralhar([...aptos]);
   const tirar = (n: number) => fila.splice(0, n);
 
@@ -165,6 +92,11 @@ function montarApartamentos(): ApartamentoSeed[] {
   // Os demais: um CPF por apartamento.
   for (const a of fila)
     a.compradores.push({ nome: nomePessoa(), documento: novoCpf() });
+}
+
+function montarApartamentos(): ApartamentoSeed[] {
+  const aptos = gradeDeApartamentos();
+  distribuirCompradores(aptos);
 
   // Cônjuge (comprador 2) em cerca de 60% dos apartamentos com CPF.
   for (const a of aptos) {
@@ -252,8 +184,11 @@ async function main() {
     const idPorChave = new Map(
       inseridos.map((a) => [`${a.bloco}/${a.numero}`, a.id]),
     );
-    const idDe = (a: ApartamentoSeed) =>
-      idPorChave.get(`${a.bloco}/${a.numero}`)!;
+    const idDe = (a: ApartamentoSeed) => {
+      const id = idPorChave.get(`${a.bloco}/${a.numero}`);
+      if (id === undefined) throw new Error(`Sem id: ${a.bloco}/${a.numero}`);
+      return id;
+    };
 
     await tx
       .insert(comprador)

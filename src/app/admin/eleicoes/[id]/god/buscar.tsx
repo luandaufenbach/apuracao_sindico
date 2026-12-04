@@ -6,14 +6,13 @@ import { type FormEvent, useState } from "react";
 import { agrupar } from "@/lib/agrupar";
 import { concordar, genero, maiuscula } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
-import { Selo } from "@/ui/selo";
 import { useVocabulario } from "@/ui/vocabulario";
 
 import estilos from "../../../admin.module.css";
 import { chamarApi, mensagemDe } from "../../../cliente";
-import { dataHora, NOME_ACAO, NOME_ORIGEM } from "../../../formato";
 import { DialogoMotivo } from "../../../motivo";
 import { Alerta, Campo } from "../../../pecas";
+import { type Acao, CartaoVoto } from "./cartao-voto";
 import proprio from "./god.module.css";
 import {
   type ApartamentoGod,
@@ -21,8 +20,6 @@ import {
   nomeApto,
   type VotoGod,
 } from "./tipos";
-
-type Acao = { tipo: "anular" | "mover"; voto: VotoGod };
 
 /**
  * Buscar voto por apartamento ou comprovante: único lugar do painel que mostra
@@ -41,8 +38,6 @@ export function Buscar({
   // Com o resultado publicado, o servidor recusa anular: o botão some.
   const podeAnular = eleicao.status !== "publicada";
   const router = useRouter();
-  const [apartamentoId, setApartamentoId] = useState("");
-  const [comprovante, setComprovante] = useState("");
   const [busca, setBusca] = useState<string | null>(null);
   const [votos, setVotos] = useState<VotoGod[] | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -67,21 +62,9 @@ export function Buscar({
     }
   }
 
-  function porApartamento(e: FormEvent) {
-    e.preventDefault();
+  function aoBuscar(consulta: string | null) {
     setAviso(null);
-    if (apartamentoId)
-      buscar(new URLSearchParams({ apartamentoId }).toString());
-  }
-
-  function porComprovante(e: FormEvent) {
-    e.preventDefault();
-    setAviso(null);
-    if (comprovante.trim()) {
-      buscar(
-        new URLSearchParams({ comprovante: comprovante.trim() }).toString(),
-      );
-    }
+    if (consulta) buscar(consulta);
   }
 
   // O diálogo segue "enviando" até a busca voltar: o cartão nunca mostra o
@@ -95,69 +78,12 @@ export function Buscar({
 
   return (
     <div className={estilos.pilha}>
-      <section className={estilos.cartao}>
-        <h2 className={estilos.cartaoTitulo}>Buscar voto</h2>
-        <p className={estilos.texto}>
-          Só aqui aparece o candidato escolhido. A busca por {unidade.singular}{" "}
-          mostra também votos anulados e os que foram movidos dali.
-        </p>
-        <div className={estilos.grade2}>
-          <form className={proprio.busca} onSubmit={porApartamento}>
-            <Campo rotulo={`Por ${unidade.singular}`}>
-              <select
-                className={estilos.controle}
-                value={apartamentoId}
-                onChange={(e) => setApartamentoId(e.target.value)}
-              >
-                <option value="">Escolha {aUnidade}</option>
-                {[...agrupar(apartamentos, (a) => a.bloco)].map(
-                  ([bloco, aptos]) => (
-                    <optgroup key={bloco} label={bloco}>
-                      {aptos.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {nomeApto(a)}
-                          {a.votou ? " · votou" : ""}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ),
-                )}
-              </select>
-            </Campo>
-            <Botao
-              type="submit"
-              variante="contorno"
-              iconeEsquerda="search"
-              disabled={!apartamentoId || carregando}
-            >
-              Buscar
-            </Botao>
-          </form>
-          <form className={proprio.busca} onSubmit={porComprovante}>
-            <Campo rotulo="Por comprovante">
-              <input
-                className={`${estilos.controle} ${proprio.campoCodigo}`}
-                value={comprovante}
-                onChange={(e) => setComprovante(e.target.value)}
-                placeholder="Ex.: K7M2QX"
-                maxLength={12}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-              />
-            </Campo>
-            <Botao
-              type="submit"
-              variante="contorno"
-              iconeEsquerda="search"
-              disabled={!comprovante.trim() || carregando}
-            >
-              Buscar
-            </Botao>
-          </form>
-        </div>
-        {erro && <Alerta>{erro}</Alerta>}
-      </section>
+      <FormularioBusca
+        apartamentos={apartamentos}
+        carregando={carregando}
+        erro={erro}
+        aoBuscar={aoBuscar}
+      />
 
       {aviso && <Alerta tom="sucesso">{aviso}</Alerta>}
 
@@ -203,88 +129,103 @@ export function Buscar({
   );
 }
 
-function CartaoVoto({
-  voto: v,
-  podeAnular,
-  aoAgir,
+/** Os dois formulários de busca: por unidade e por comprovante. */
+function FormularioBusca({
+  apartamentos,
+  carregando,
+  erro,
+  aoBuscar,
 }: {
-  voto: VotoGod;
-  podeAnular: boolean;
-  aoAgir: (acao: Acao) => void;
+  apartamentos: ApartamentoGod[];
+  carregando: boolean;
+  erro: string | null;
+  /** A consulta da URL; null se o campo está vazio. */
+  aoBuscar: (consulta: string | null) => void;
 }) {
-  const valido = v.status === "valido";
+  const { unidade } = useVocabulario();
+  const aUnidade = `${genero(unidade, "o", "a")} ${unidade.singular}`;
+  const [apartamentoId, setApartamentoId] = useState("");
+  const [comprovante, setComprovante] = useState("");
+
+  function porApartamento(e: FormEvent) {
+    e.preventDefault();
+    aoBuscar(
+      apartamentoId ? new URLSearchParams({ apartamentoId }).toString() : null,
+    );
+  }
+
+  function porComprovante(e: FormEvent) {
+    e.preventDefault();
+    aoBuscar(
+      comprovante.trim()
+        ? new URLSearchParams({ comprovante: comprovante.trim() }).toString()
+        : null,
+    );
+  }
+
   return (
     <section className={estilos.cartao}>
-      <div className={estilos.cartaoCabeca}>
-        <h3 className={estilos.cartaoTitulo}>{v.rotulo}</h3>
-        <div className={proprio.selos}>
-          <Selo tom={v.origem === "mesa" ? "aviso" : "neutro"}>
-            {NOME_ORIGEM[v.origem]}
-          </Selo>
-          <Selo tom={valido ? "sucesso" : "perigo"}>
-            {valido ? "Válido" : "Anulado"}
-          </Selo>
-        </div>
-      </div>
-      <div className={proprio.escolha}>
-        <span className={estilos.olho}>Candidato escolhido</span>
-        <span className={proprio.escolhaNome}>{v.candidato}</span>
-      </div>
-      <dl className={proprio.dados}>
-        <div>
-          <dt>Quem votou</dt>
-          <dd>{v.nome}</dd>
-        </div>
-        <div>
-          <dt>Documento</dt>
-          <dd className={estilos.mono}>{v.documento}</dd>
-        </div>
-        <div>
-          <dt>Horário</dt>
-          <dd>{dataHora(v.horario)}</dd>
-        </div>
-        <div>
-          <dt>Comprovante</dt>
-          <dd className={proprio.codigo}>{v.comprovante}</dd>
-        </div>
-      </dl>
-      {v.historico.length > 0 && (
-        <div>
-          <h4 className={estilos.olho}>Histórico</h4>
-          <ul className={proprio.historico}>
-            {v.historico.map((h) => (
-              <li key={h.id}>
-                <span className={estilos.linhaMeta}>
-                  {dataHora(h.criadoEm)} · {h.usuario ?? "—"}
-                </span>
-                <span>
-                  {NOME_ACAO[h.acao] ?? h.acao}
-                  {h.detalhe && h.acao !== "voto.mesa" ? `: ${h.detalhe}` : ""}
-                </span>
-                {h.motivo && <span className={proprio.motivo}>{h.motivo}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {valido && (
-        <div className={estilos.acoes}>
-          <Botao
-            variante="contorno"
-            onClick={() => aoAgir({ tipo: "mover", voto: v })}
-          >
-            Mover
-          </Botao>
-          {podeAnular && (
-            <Botao
-              variante="contorno"
-              onClick={() => aoAgir({ tipo: "anular", voto: v })}
+      <h2 className={estilos.cartaoTitulo}>Buscar voto</h2>
+      <p className={estilos.texto}>
+        Só aqui aparece o candidato escolhido. A busca por {unidade.singular}{" "}
+        mostra também votos anulados e os que foram movidos dali.
+      </p>
+      <div className={estilos.grade2}>
+        <form className={proprio.busca} onSubmit={porApartamento}>
+          <Campo rotulo={`Por ${unidade.singular}`}>
+            <select
+              className={estilos.controle}
+              value={apartamentoId}
+              onChange={(e) => setApartamentoId(e.target.value)}
             >
-              Anular
-            </Botao>
-          )}
-        </div>
-      )}
+              <option value="">Escolha {aUnidade}</option>
+              {[...agrupar(apartamentos, (a) => a.bloco)].map(
+                ([bloco, aptos]) => (
+                  <optgroup key={bloco} label={bloco}>
+                    {aptos.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {nomeApto(a)}
+                        {a.votou ? " · votou" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ),
+              )}
+            </select>
+          </Campo>
+          <Botao
+            type="submit"
+            variante="contorno"
+            iconeEsquerda="search"
+            disabled={!apartamentoId || carregando}
+          >
+            Buscar
+          </Botao>
+        </form>
+        <form className={proprio.busca} onSubmit={porComprovante}>
+          <Campo rotulo="Por comprovante">
+            <input
+              className={`${estilos.controle} ${proprio.campoCodigo}`}
+              value={comprovante}
+              onChange={(e) => setComprovante(e.target.value)}
+              placeholder="Ex.: K7M2QX"
+              maxLength={12}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
+          </Campo>
+          <Botao
+            type="submit"
+            variante="contorno"
+            iconeEsquerda="search"
+            disabled={!comprovante.trim() || carregando}
+          >
+            Buscar
+          </Botao>
+        </form>
+      </div>
+      {erro && <Alerta>{erro}</Alerta>}
     </section>
   );
 }

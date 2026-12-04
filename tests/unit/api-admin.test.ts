@@ -8,8 +8,10 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 const pote = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/headers", () => ({
   cookies: async () => ({
-    get: (name: string) =>
-      pote.has(name) ? { name, value: pote.get(name)! } : undefined,
+    get: (name: string) => {
+      const value = pote.get(name);
+      return value === undefined ? undefined : { name, value };
+    },
     getAll: () => [...pote].map(([name, value]) => ({ name, value })),
     set: (name: string, value: string, opcoes?: { maxAge?: number }) => {
       if (!value || opcoes?.maxAge === 0) pote.delete(name);

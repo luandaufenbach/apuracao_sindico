@@ -1,12 +1,12 @@
 // Peças comuns da API pública (docs/ESPECIFICACAO.md, "API → Pública").
 // R10: nenhuma rota pública devolve nome, telefone ou documento de comprador;
 // do documento, só os 3 primeiros caracteres na dica.
-import { DrizzleQueryError, eq } from "drizzle-orm";
+import { DrizzleQueryError } from "drizzle-orm";
 import { z } from "zod";
 
-import { db } from "@/db";
-import { eleicao, empreendimento } from "@/db/schema";
+import { buscarEleicaoPorCodigo } from "@/lib/consultas-publicas";
 import { EntradaInvalida, validar } from "@/lib/erros";
+import { registrarErro } from "@/lib/log";
 
 /** Erro com status HTTP próprio (401, 404). EntradaInvalida vira 400. */
 export class ErroHttp extends Error {
@@ -27,17 +27,7 @@ const codigoEleicao = z.string().min(1).max(100);
 export async function eleicaoPorCodigo(params: Promise<{ codigo: string }>) {
   const lido = codigoEleicao.safeParse((await params).codigo);
   if (!lido.success) throw new ErroHttp(404, "Eleição não encontrada.");
-  const [el] = await db
-    .select({
-      id: eleicao.id,
-      empreendimentoId: eleicao.empreendimentoId,
-      empreendimento: empreendimento.nome,
-      titulo: eleicao.titulo,
-      status: eleicao.status,
-    })
-    .from(eleicao)
-    .innerJoin(empreendimento, eq(empreendimento.id, eleicao.empreendimentoId))
-    .where(eq(eleicao.codigo, lido.data));
+  const el = await buscarEleicaoPorCodigo(lido.data);
   if (!el) throw new ErroHttp(404, "Eleição não encontrada.");
   return el;
 }
@@ -78,7 +68,7 @@ export async function responder(rota: () => Promise<unknown>) {
     }
     // A mensagem do DrizzleQueryError traz os parâmetros da consulta (no
     // verificar, o documento digitado): o log fica só com o erro do driver.
-    console.error(erro instanceof DrizzleQueryError ? erro.cause : erro);
+    registrarErro(erro instanceof DrizzleQueryError ? erro.cause : erro);
     return Response.json(
       { mensagem: "Erro interno. Tente de novo." },
       { status: 500, headers: semCache },

@@ -235,7 +235,8 @@ test("apartamento que já votou", async ({ page, request }) => {
 test("apartamento só pela mesa não vota pelo celular", async ({ page }) => {
   const { soMesa } = await lerCadastro();
   // O último: o teste da mesa usa os primeiros.
-  const apto = soMesa.at(-1)!;
+  const apto = soMesa.at(-1);
+  if (!apto) throw new Error("o seed não tem apartamento só pela mesa");
   await abrirApto(page, apto);
   await expect(
     page.getByRole("heading", { name: "Este apartamento vota na mesa" }),

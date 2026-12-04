@@ -7,7 +7,6 @@ import {
   apiPublica,
   type Dica,
   mensagemDe,
-  type Sugestao,
 } from "@/lib/api-publica";
 import { type TipoDocumento, validarDocumento } from "@/lib/documento";
 import { concordar, genero, maiuscula, type Termo } from "@/lib/vocabulario";
@@ -20,14 +19,13 @@ import { CampoDocumento } from "./campo-documento";
 import e from "./eleitor.module.css";
 import {
   formatarDocumento,
-  formatarHora,
-  NOME_TIPO,
   nomeApartamento,
   TAMANHO,
   tentativasRestantes,
   tipoExibido,
 } from "./formato";
 import { Aviso, Cabeca, Carregando } from "./pecas";
+import { type Sugestoes, TelaSugestoes } from "./sugestoes";
 import { useSinalDaTela } from "./use-sinal-da-tela";
 
 /** Recusas que mudam o apartamento ou a eleição, tratadas pela tela de cima. */
@@ -99,27 +97,11 @@ export function Documento({
   const [dicas, setDicas] = useState<Dica[] | null>(null);
   const [falhaDica, setFalhaDica] = useState<string | null>(null);
   const [tentativaDica, setTentativaDica] = useState(0);
-  const [valor, setValor] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
-  const [sugestoes, setSugestoes] = useState<{
-    lista: Sugestao[];
-    documento: string;
-    tipo: TipoDocumento;
-  } | null>(null);
-  const [aceitando, setAceitando] = useState<number | null>(null);
-  const idCampo = useId();
-  const idTexto = useId();
-  const sinalDaTela = useSinalDaTela();
 
   useEffect(() => {
     const controle = new AbortController();
     apiPublica.dica(codigo, apartamento.id, controle.signal).then(
-      (r) => {
-        setDicas(r.dicas);
-        // Com um comprador, o campo já vem com os 3 primeiros caracteres.
-        if (r.dicas.length === 1) setValor(r.dicas[0].prefixo);
-      },
+      (r) => setDicas(r.dicas),
       (falha) => {
         if (!controle.signal.aborted) setFalhaDica(mensagemDe(falha));
       },
@@ -128,8 +110,7 @@ export function Documento({
   }, [codigo, apartamento.id, tentativaDica]);
 
   const olho = nomeApartamento(apartamento);
-  const { unidade, grupo } = useVocabulario();
-  const pelo = genero(unidade, "pelo", "pela");
+  const { unidade } = useVocabulario();
 
   if (falhaDica) {
     return (
@@ -169,6 +150,63 @@ export function Documento({
     );
   }
 
+  return (
+    <DigitarDocumento
+      codigo={codigo}
+      apartamento={apartamento}
+      olho={olho}
+      dicas={dicas}
+      recado={recado}
+      aoVerificado={aoVerificado}
+      aoRecusado={aoRecusado}
+      aoOutroApartamento={aoOutroApartamento}
+    />
+  );
+}
+
+/** Por que o documento digitado não vale: falta caractere ou o dígito não confere. */
+function motivoInvalido(tipoCampo: TipoDocumento | null, valor: string) {
+  const tipoAtual = tipoExibido(tipoCampo, valor);
+  const faltam = TAMANHO[tipoAtual] - valor.length;
+  const item = tipoAtual === "cpf" ? "número" : "caractere";
+  return faltam <= 0
+    ? INVALIDO
+    : faltam === 1
+      ? `Falta 1 ${item}.`
+      : `Faltam ${faltam} ${item}s.`;
+}
+
+/** O campo do documento e, se ele for de outro apartamento, as sugestões. */
+function DigitarDocumento({
+  codigo,
+  apartamento,
+  olho,
+  dicas,
+  recado,
+  aoVerificado,
+  aoRecusado,
+  aoOutroApartamento,
+}: {
+  codigo: string;
+  apartamento: Apartamento;
+  olho: string;
+  /** Ao menos uma: sem dica, o apartamento só vota pela mesa. */
+  dicas: Dica[];
+  recado: string | null;
+  aoVerificado: (apartamentoId: number, token: string) => void;
+  aoRecusado: (apartamentoId: number, erro: Recusa) => void;
+  aoOutroApartamento: () => void;
+}) {
+  // Com um comprador, o campo já vem com os 3 primeiros caracteres.
+  const prefixo = dicas.length === 1 ? dicas[0].prefixo : "";
+  const [valor, setValor] = useState(prefixo);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [sugestoes, setSugestoes] = useState<Sugestoes | null>(null);
+  const idCampo = useId();
+  const idTexto = useId();
+  const sinalDaTela = useSinalDaTela();
+  const { unidade } = useVocabulario();
   const tipoCampo = tipoDasDicas(dicas);
 
   async function enviar(ev: FormEvent) {
@@ -177,16 +215,7 @@ export function Documento({
     // Vale CPF ou CNPJ, qualquer que seja a dica (R6).
     const doc = validarDocumento(valor);
     if (!doc) {
-      const tipoAtual = tipoExibido(tipoCampo, valor);
-      const faltam = TAMANHO[tipoAtual] - valor.length;
-      const item = tipoAtual === "cpf" ? "número" : "caractere";
-      setErro(
-        faltam <= 0
-          ? INVALIDO
-          : faltam === 1
-            ? `Falta 1 ${item}.`
-            : `Faltam ${faltam} ${item}s.`,
-      );
+      setErro(motivoInvalido(tipoCampo, valor));
       return;
     }
     const sinal = sinalDaTela();
@@ -223,35 +252,6 @@ export function Documento({
     }
   }
 
-  // O documento é de um comprador do apartamento sugerido: confere de novo
-  // para pegar o token dele, sem a pessoa digitar outra vez.
-  async function aceitar(s: Sugestao, documento: string) {
-    const sinal = sinalDaTela();
-    setAceitando(s.apartamentoId);
-    setErro(null);
-    try {
-      const r = await apiPublica.verificar(
-        codigo,
-        s.apartamentoId,
-        documento,
-        sinal,
-      );
-      if (r.ok) return aoVerificado(s.apartamentoId, r.token);
-      if (
-        r.erro === "ja_votou" ||
-        r.erro === "bloqueado" ||
-        r.erro === "eleicao_fechada"
-      ) {
-        return aoRecusado(s.apartamentoId, r.erro);
-      }
-      setErro("Não foi possível confirmar o documento. Tente de novo.");
-    } catch (falha) {
-      if (!sinal?.aborted) setErro(mensagemDe(falha));
-    } finally {
-      setAceitando(null);
-    }
-  }
-
   const linhaErro = erro && (
     <p id={idTexto} className={e.erro} role="alert">
       <Icone nome="circle-x" tamanho={16} />
@@ -260,85 +260,21 @@ export function Documento({
   );
 
   if (sugestoes) {
-    const nome = NOME_TIPO[sugestoes.tipo];
-    const [unica] = sugestoes.lista.length === 1 ? sugestoes.lista : [];
-    const jaVotou = (s: Sugestao) =>
-      s.votouEm &&
-      `${genero(unidade, "O", "A")} ${s.rotulo} já votou às ${formatarHora(s.votouEm)}. Procure a mesa.`;
     return (
-      <>
-        <Cabeca
-          olho={olho}
-          titulo={
-            unica
-              ? `Este ${nome} é ${genero(grupo, "do", "da")} ${nomeApartamento(unica)}`
-              : `Este ${nome} é de ${concordar(unidade, "outros")} ${unidade.plural}`
-          }
-        >
-          {unica
-            ? jaVotou(unica) || `Votar ${pelo} ${unica.rotulo}?`
-            : `Escolha por qual ${unidade.singular} votar. Quem tem mais de ${genero(unidade, "um", "uma")} vota ${genero(unidade, "um por um", "uma por uma")}.`}
-        </Cabeca>
-        {!unica && (
-          <div className={e.sugestoes}>
-            {sugestoes.lista.map((s) => (
-              <div key={s.apartamentoId} className={e.sugestao}>
-                <span className={e.sugestaoNome}>{nomeApartamento(s)}</span>
-                {s.votouEm ? (
-                  <p className={e.sugestaoVotou}>{jaVotou(s)}</p>
-                ) : (
-                  <Botao
-                    variante="contorno"
-                    larguraTotal
-                    tamanho="g"
-                    iconeDireita="arrow-right"
-                    carregando={aceitando === s.apartamentoId}
-                    disabled={aceitando !== null}
-                    onClick={() => aceitar(s, sugestoes.documento)}
-                  >
-                    Votar {pelo} {s.rotulo}
-                  </Botao>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        {linhaErro}
-        <div className={e.acoes}>
-          {unica && !unica.votouEm && (
-            <Botao
-              larguraTotal
-              tamanho="g"
-              carregando={aceitando !== null}
-              onClick={() => aceitar(unica, sugestoes.documento)}
-            >
-              Votar {pelo} {unica.rotulo}
-            </Botao>
-          )}
-          <Botao
-            variante="contorno"
-            tamanho="g"
-            larguraTotal
-            disabled={aceitando !== null}
-            onClick={() => {
-              setSugestoes(null);
-              setErro(null);
-              setValor(dicas.length === 1 ? dicas[0].prefixo : "");
-            }}
-          >
-            Digitar outro documento
-          </Botao>
-          <Botao
-            variante="fantasma"
-            tamanho="g"
-            larguraTotal
-            disabled={aceitando !== null}
-            onClick={aoOutroApartamento}
-          >
-            Escolher {concordar(unidade, "outro")} {unidade.singular}
-          </Botao>
-        </div>
-      </>
+      <TelaSugestoes
+        codigo={codigo}
+        olho={olho}
+        sugestoes={sugestoes}
+        idTexto={idTexto}
+        aoVerificado={aoVerificado}
+        aoRecusado={aoRecusado}
+        aoDigitarOutro={() => {
+          setSugestoes(null);
+          setErro(null);
+          setValor(prefixo);
+        }}
+        aoOutroApartamento={aoOutroApartamento}
+      />
     );
   }
 

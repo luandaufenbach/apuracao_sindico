@@ -16,6 +16,7 @@ import { FotoCandidato } from "@/ui/foto-candidato";
 import { useConsultaPeriodica } from "@/ui/use-consulta-periodica";
 
 import { Qr } from "./qr";
+import { porcentagem, Resultado } from "./resultado";
 import t from "./telao.module.css";
 import { useTelaAcesa } from "./use-tela-acesa";
 
@@ -32,11 +33,6 @@ const STATUS: Record<StatusEleicao, { rotulo: string; classe: string }> = {
   encerrada: { rotulo: "Votação encerrada", classe: t.statusEncerrada },
   publicada: { rotulo: "Resultado publicado", classe: t.statusPublicada },
 };
-
-const porcentagem = new Intl.NumberFormat("pt-BR", {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
 
 // A origem do link só existe no navegador: no servidor, o QR espera.
 const semAssinatura = () => () => {};
@@ -111,34 +107,9 @@ export function Telao({ codigo }: { codigo: string }) {
     falha?.status !== 404,
   );
 
-  if (!eleicao) {
-    return (
-      <main className={t.centro}>
-        {falha?.status === 404 ? (
-          <>
-            <h1 className={t.centroTitulo}>Eleição não encontrada</h1>
-            <p className={t.centroTexto}>Confira o código no link do telão.</p>
-          </>
-        ) : falha ? (
-          <>
-            <h1 className={t.centroTitulo}>Não foi possível abrir o telão</h1>
-            <p className={t.centroTexto}>{falha.message} Tentando de novo.</p>
-          </>
-        ) : (
-          <p className={t.centroTexto} role="status">
-            Carregando
-          </p>
-        )}
-      </main>
-    );
-  }
+  if (!eleicao) return <SemEleicao falha={falha} />;
 
-  const status = placar?.status ?? eleicao.status;
-  const votaram = placar?.votaram ?? 0;
-  const total = placar?.totalApartamentos ?? 0;
-  const fracao = total > 0 ? votaram / total : 0;
-  const link = origem && `${origem}/v/${encodeURIComponent(codigo)}`;
-  const mostrarQr = link && (status === "rascunho" || status === "aberta");
+  const { status, votaram, total } = contagemDoTelao(eleicao, placar);
 
   return (
     <Brilho variante="grade" className={t.fundo}>
@@ -165,144 +136,135 @@ export function Telao({ codigo }: { codigo: string }) {
             total={total}
           />
         ) : (
-          <>
-            <section className={t.meio}>
-              <div>
-                <h1 className={t.titulo}>{eleicao.titulo}</h1>
-                <div className={t.contagem}>
-                  <p className={t.numeros}>
-                    {votaram}
-                    <span className={t.total}>de {total}</span>
-                  </p>
-                  <p className={t.legenda}>
-                    {eleicao.vocabulario.unidade.plural} votaram
-                  </p>
-                  <div
-                    className={t.barra}
-                    role="progressbar"
-                    aria-label={`${maiuscula(eleicao.vocabulario.unidade.plural)} que votaram`}
-                    aria-valuemin={0}
-                    aria-valuemax={total}
-                    aria-valuenow={votaram}
-                  >
-                    <div
-                      className={t.preenchido}
-                      style={{ width: `${fracao * 100}%` }}
-                    />
-                  </div>
-                  <span className={t.porcentagem}>
-                    {porcentagem.format(fracao)}
-                  </span>
-                </div>
-              </div>
-              {mostrarQr && (
-                <div className={t.qrCaixa}>
-                  <Qr texto={link} className={t.qr} />
-                  <p className={t.qrTexto}>
-                    Aponte a câmera do celular para votar
-                  </p>
-                  <p className={t.url}>{link.replace(/^https?:\/\//, "")}</p>
-                </div>
-              )}
-              {status === "encerrada" && (
-                <div className={t.aguardaResultado}>
-                  <p className={t.aguardaTitulo}>Votação encerrada</p>
-                  <p className={t.aguardaTexto}>
-                    O resultado aparece aqui quando for publicado.
-                  </p>
-                </div>
-              )}
-            </section>
-            <ul className={t.candidatos} aria-label="Candidatos">
-              {eleicao.candidatos.map((c) => (
-                <li key={c.id} className={t.candidato}>
-                  <FotoCandidato
-                    candidato={c}
-                    classeFoto={t.foto}
-                    classeIniciais={t.iniciais}
-                  />
-                  <span>
-                    <span className={t.nome}>{c.nome}</span>
-                    {c.apartamento && (
-                      <span className={t.apto}>
-                        {c.apartamento.bloco} · {c.apartamento.rotulo}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
+          <Andamento
+            eleicao={eleicao}
+            status={status}
+            votaram={votaram}
+            total={total}
+            origem={origem}
+            codigo={codigo}
+          />
         )}
       </main>
     </Brilho>
   );
 }
 
-function Resultado({
+/** O que o telão mostra agora: o status do placar e a contagem. */
+function contagemDoTelao(eleicao: Eleicao, placar: Placar | null) {
+  return {
+    status: placar?.status ?? eleicao.status,
+    votaram: placar?.votaram ?? 0,
+    total: placar?.totalApartamentos ?? 0,
+  };
+}
+
+/** Antes de a eleição carregar: carregando, código errado ou falha de rede. */
+function SemEleicao({ falha }: { falha: ErroApi | null }) {
+  return (
+    <main className={t.centro}>
+      {falha?.status === 404 ? (
+        <>
+          <h1 className={t.centroTitulo}>Eleição não encontrada</h1>
+          <p className={t.centroTexto}>Confira o código no link do telão.</p>
+        </>
+      ) : falha ? (
+        <>
+          <h1 className={t.centroTitulo}>Não foi possível abrir o telão</h1>
+          <p className={t.centroTexto}>{falha.message} Tentando de novo.</p>
+        </>
+      ) : (
+        <p className={t.centroTexto} role="status">
+          Carregando
+        </p>
+      )}
+    </main>
+  );
+}
+
+/** Votação em andamento: contagem, QR do link de voto e os candidatos. */
+function Andamento({
   eleicao,
-  resultado,
+  status,
   votaram,
   total,
+  origem,
+  codigo,
 }: {
   eleicao: Eleicao;
-  resultado: NonNullable<Placar["resultado"]>;
+  status: StatusEleicao;
   votaram: number;
   total: number;
+  origem: string | null;
+  codigo: string;
 }) {
-  // Do mais votado para o menos votado; no empate, a ordem da cédula.
-  const linhas = [...resultado].sort((a, b) => b.votos - a.votos);
-  const maximo = linhas[0]?.votos ?? 0;
-  const empate =
-    maximo > 0 && linhas.filter((l) => l.votos === maximo).length > 1;
+  const fracao = total > 0 ? votaram / total : 0;
+  const link = origem && `${origem}/v/${encodeURIComponent(codigo)}`;
+  const mostrarQr = link && (status === "rascunho" || status === "aberta");
   return (
-    <section className={t.resultado} aria-label="Resultado">
-      <h1 className={t.titulo}>{eleicao.titulo}</h1>
-      {linhas.map((l) => {
-        const candidato = eleicao.candidatos.find(
-          (c) => c.id === l.candidatoId,
-        );
-        const lider = maximo > 0 && l.votos === maximo;
-        return (
-          <div
-            key={l.candidatoId}
-            className={`${t.linha} ${lider ? t.vencedor : ""}`}
-          >
+    <>
+      <section className={t.meio}>
+        <div>
+          <h1 className={t.titulo}>{eleicao.titulo}</h1>
+          <div className={t.contagem}>
+            <p className={t.numeros}>
+              {votaram}
+              <span className={t.total}>de {total}</span>
+            </p>
+            <p className={t.legenda}>
+              {eleicao.vocabulario.unidade.plural} votaram
+            </p>
+            <div
+              className={t.barra}
+              role="progressbar"
+              aria-label={`${maiuscula(eleicao.vocabulario.unidade.plural)} que votaram`}
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={votaram}
+            >
+              <div
+                className={t.preenchido}
+                style={{ width: `${fracao * 100}%` }}
+              />
+            </div>
+            <span className={t.porcentagem}>{porcentagem.format(fracao)}</span>
+          </div>
+        </div>
+        {mostrarQr && (
+          <div className={t.qrCaixa}>
+            <Qr texto={link} className={t.qr} />
+            <p className={t.qrTexto}>Aponte a câmera do celular para votar</p>
+            <p className={t.url}>{link.replace(/^https?:\/\//, "")}</p>
+          </div>
+        )}
+        {status === "encerrada" && (
+          <div className={t.aguardaResultado}>
+            <p className={t.aguardaTitulo}>Votação encerrada</p>
+            <p className={t.aguardaTexto}>
+              O resultado aparece aqui quando for publicado.
+            </p>
+          </div>
+        )}
+      </section>
+      <ul className={t.candidatos} aria-label="Candidatos">
+        {eleicao.candidatos.map((c) => (
+          <li key={c.id} className={t.candidato}>
             <FotoCandidato
-              candidato={candidato ?? { nome: l.nome, foto: null }}
+              candidato={c}
               classeFoto={t.foto}
               classeIniciais={t.iniciais}
             />
-            <div className={t.linhaMeio}>
-              <span className={t.linhaNome}>
-                {l.nome}
-                {lider && (
-                  <span className={`${t.marca} ${empate ? t.marcaEmpate : ""}`}>
-                    {empate ? "Empate" : "Mais votado"}
-                  </span>
-                )}
-              </span>
-              <div className={t.barraVotos}>
-                <span
-                  style={{
-                    width: `${maximo > 0 ? (l.votos / maximo) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-            </div>
-            <span className={t.votos}>
-              {l.votos}
-              <small>
-                {l.votos === 1 ? "voto" : "votos"} ·{" "}
-                {porcentagem.format(votaram > 0 ? l.votos / votaram : 0)}
-              </small>
+            <span>
+              <span className={t.nome}>{c.nome}</span>
+              {c.apartamento && (
+                <span className={t.apto}>
+                  {c.apartamento.bloco} · {c.apartamento.rotulo}
+                </span>
+              )}
             </span>
-          </div>
-        );
-      })}
-      <p className={t.rodapeResultado}>
-        {votaram} de {total} {eleicao.vocabulario.unidade.plural} votaram
-      </p>
-    </section>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

@@ -1,7 +1,4 @@
-import { eq } from "drizzle-orm";
-
-import { db } from "@/db";
-import { apartamento, candidato } from "@/db/schema";
+import { candidatosDaEleicao } from "@/lib/consultas-publicas";
 import { vocabularioDoEmpreendimento } from "@/lib/vocabulario-banco";
 
 import { eleicaoPorCodigo, responder } from "../comum";
@@ -10,19 +7,7 @@ import { eleicaoPorCodigo, responder } from "../comum";
 export async function GET(_req: Request, ctx: RouteContext<"/api/e/[codigo]">) {
   return responder(async () => {
     const el = await eleicaoPorCodigo(ctx.params);
-    const candidatos = await db
-      .select({
-        id: candidato.id,
-        nome: candidato.nome,
-        foto: candidato.foto,
-        proposta: candidato.proposta,
-        bloco: apartamento.bloco,
-        rotulo: apartamento.rotulo,
-      })
-      .from(candidato)
-      .leftJoin(apartamento, eq(apartamento.id, candidato.apartamentoId))
-      .where(eq(candidato.eleicaoId, el.id))
-      .orderBy(candidato.ordem, candidato.id);
+    const candidatos = await candidatosDaEleicao(el.id);
     return {
       empreendimento: el.empreendimento,
       titulo: el.titulo,

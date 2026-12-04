@@ -53,10 +53,12 @@ export async function lerComprovante(page: Page, apto: AptoE2e) {
   await expect(
     page.getByRole("heading", { name: `${apto.bloco}, ${apto.rotulo}` }),
   ).toBeVisible();
-  const codigo = (await page
-    .getByText("Código do comprovante")
-    .locator("xpath=following-sibling::*[1]")
-    .textContent())!.trim();
+  const codigo = (
+    (await page
+      .getByText("Código do comprovante")
+      .locator("xpath=following-sibling::*[1]")
+      .textContent()) ?? ""
+  ).trim();
   // 6 caracteres, sem 0/O/1/I.
   expect(codigo).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
   return codigo;

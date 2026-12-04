@@ -49,19 +49,17 @@ function lerOculto(pergunta: string): Promise<string> {
   });
 }
 
-async function main() {
-  if (!process.stdin.isTTY) {
-    throw new Error("Rode num terminal interativo: a senha é digitada aqui.");
-  }
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL não definida.");
-
+/**
+ * Confirma o banco e pede nome e e-mail. Null: quem roda não confirmou. Para
+ * se o banco já tem god ativo.
+ */
+async function perguntarDados(
+  url: string,
+): Promise<{ nome: string; email: string } | null> {
   const terminal = createInterface({
     input: process.stdin,
     output: process.stdout,
   });
-  let nome: string;
-  let email: string;
   try {
     // Só o host aparece: confirma o banco sem mostrar usuário e senha da URL.
     const host = new URL(url).hostname;
@@ -70,7 +68,7 @@ async function main() {
     );
     if (confirma.trim().toLowerCase() !== "s") {
       console.log("Nada foi criado.");
-      return;
+      return null;
     }
 
     const [godAtivo] = await db
@@ -84,21 +82,33 @@ async function main() {
       );
     }
 
-    nome = nomeUsuario.parse(await terminal.question("Nome: "));
-    email = emailUsuario.parse(await terminal.question("E-mail: "));
+    const nome = nomeUsuario.parse(await terminal.question("Nome: "));
+    const email = emailUsuario.parse(await terminal.question("E-mail: "));
+    return { nome, email };
   } finally {
     terminal.close();
   }
+}
 
+/** Pede a senha duas vezes, sem mostrar. */
+async function lerSenha(): Promise<string> {
   const senha = await lerOculto("Senha (mín. 8 caracteres): ");
   const conferido = senhaNova.safeParse(senha);
   if (!conferido.success) throw new Error(conferido.error.issues[0].message);
   if ((await lerOculto("Repita a senha: ")) !== senha) {
     throw new Error("As senhas não conferem. Nada foi criado.");
   }
+  return senha;
+}
 
+/** Grava o god com o log de auditoria. Devolve o id. */
+async function gravarGod(
+  nome: string,
+  email: string,
+  senha: string,
+): Promise<number> {
   const senhaHash = await bcrypt.hash(senha, 12);
-  const id = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [u] = await tx
       .insert(usuarioAdmin)
       .values({ nome, email, papel: "god", senhaHash })
@@ -115,7 +125,20 @@ async function main() {
     );
     return u.id;
   });
-  console.log(`God criado (id ${id}): ${email}. Entre em /admin/login.`);
+}
+
+async function main() {
+  if (!process.stdin.isTTY) {
+    throw new Error("Rode num terminal interativo: a senha é digitada aqui.");
+  }
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL não definida.");
+
+  const dados = await perguntarDados(url);
+  if (!dados) return;
+  const senha = await lerSenha();
+  const id = await gravarGod(dados.nome, dados.email, senha);
+  console.log(`God criado (id ${id}): ${dados.email}. Entre em /admin/login.`);
 }
 
 main()

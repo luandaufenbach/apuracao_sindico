@@ -1,8 +1,6 @@
-import { and, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 
-import { db } from "@/db";
-import { apartamento, comprador } from "@/db/schema";
+import { documentosDoApartamento } from "@/lib/consultas-publicas";
 import {
   prefixoDocumento,
   type TipoDocumento,
@@ -32,23 +30,7 @@ export async function GET(
     if (!id.success) {
       throw new ErroHttp(404, "Unidade não encontrada nesta eleição.");
     }
-    const linhas = await db
-      .select({ documento: comprador.documento })
-      .from(apartamento)
-      .leftJoin(
-        comprador,
-        and(
-          eq(comprador.apartamentoId, apartamento.id),
-          isNotNull(comprador.documento),
-        ),
-      )
-      .where(
-        and(
-          eq(apartamento.id, id.data),
-          eq(apartamento.empreendimentoId, el.empreendimentoId),
-        ),
-      )
-      .orderBy(comprador.id);
+    const linhas = await documentosDoApartamento(el, id.data);
     if (linhas.length === 0) {
       throw new ErroHttp(404, "Unidade não encontrada nesta eleição.");
     }

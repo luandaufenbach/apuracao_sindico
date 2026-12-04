@@ -5,6 +5,7 @@ import {
   compararComCadastro,
   gravarImportacao,
   lerArquivo,
+  type OpcaoImportacao,
   opcaoImportacao,
   TAMANHO_MAXIMO_ARQUIVO,
 } from "@/lib/importacao";
@@ -13,6 +14,37 @@ import { ErroHttp, idDaRota, rotaAdmin } from "../../../comum";
 
 // Linhas de cada aba que a tela mostra para o mapeamento manual de colunas.
 const LINHAS_AMOSTRA = 12;
+
+/** O formulário multipart, com o arquivo da planilha já conferido. */
+async function lerFormulario(
+  req: Request,
+): Promise<{ form: FormData; arquivo: File }> {
+  let form: FormData;
+  try {
+    form = await req.formData();
+  } catch {
+    throw new EntradaInvalida("Envie o arquivo num formulário multipart.");
+  }
+  const arquivo = form.get("arquivo");
+  if (!(arquivo instanceof File)) {
+    throw new EntradaInvalida("Escolha o arquivo da planilha.");
+  }
+  if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) {
+    throw new EntradaInvalida("O arquivo passa de 5 MB.");
+  }
+  return { form, arquivo };
+}
+
+/** O modelo de colunas escolhido, que vem em JSON no campo `opcao`. */
+function lerOpcao(form: FormData): OpcaoImportacao {
+  let opcaoJson: unknown;
+  try {
+    opcaoJson = JSON.parse(String(form.get("opcao") ?? ""));
+  } catch {
+    throw new EntradaInvalida("Escolha o modelo de colunas.");
+  }
+  return validar(opcaoImportacao, opcaoJson);
+}
 
 /**
  * Importação em etapas, sem estado no servidor: `etapa=estrutura` devolve as
@@ -30,19 +62,7 @@ export async function POST(
       throw new ErroHttp(404, "Empreendimento não encontrado.");
     }
 
-    let form: FormData;
-    try {
-      form = await req.formData();
-    } catch {
-      throw new EntradaInvalida("Envie o arquivo num formulário multipart.");
-    }
-    const arquivo = form.get("arquivo");
-    if (!(arquivo instanceof File)) {
-      throw new EntradaInvalida("Escolha o arquivo da planilha.");
-    }
-    if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) {
-      throw new EntradaInvalida("O arquivo passa de 5 MB.");
-    }
+    const { form, arquivo } = await lerFormulario(req);
     const planilha = await lerArquivo(
       arquivo.name,
       new Uint8Array(await arquivo.arrayBuffer()),
@@ -58,16 +78,7 @@ export async function POST(
       };
     }
 
-    let opcaoJson: unknown;
-    try {
-      opcaoJson = JSON.parse(String(form.get("opcao") ?? ""));
-    } catch {
-      throw new EntradaInvalida("Escolha o modelo de colunas.");
-    }
-    const previa = analisarPlanilha(
-      planilha,
-      validar(opcaoImportacao, opcaoJson),
-    );
+    const previa = analisarPlanilha(planilha, lerOpcao(form));
 
     if (etapa === "confirmar") {
       const comparacao = await gravarImportacao({

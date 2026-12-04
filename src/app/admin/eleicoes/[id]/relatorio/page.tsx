@@ -15,6 +15,8 @@ import estilos from "./relatorio.module.css";
 
 export const metadata: Metadata = { title: "Relatório" };
 
+type Dados = NonNullable<Awaited<ReturnType<typeof dadosRelatorio>>>;
+
 export default async function Relatorio({
   params,
 }: PageProps<"/admin/eleicoes/[id]/relatorio">) {
@@ -28,8 +30,6 @@ export default async function Relatorio({
     r.totalApartamentos === 0
       ? 0
       : Math.round((r.votaram.length / r.totalApartamentos) * 1000) / 10;
-  const totalVotos = r.resultado?.reduce((n, c) => n + c.votos, 0) ?? 0;
-  const porBloco = agrupar(r.votaram, (v) => v.bloco);
 
   return (
     <div className={estilos.fundo} data-theme="light">
@@ -80,76 +80,18 @@ export default async function Relatorio({
         </dl>
 
         {r.resultado && (
-          <section className={estilos.secao}>
-            <h2 className={estilos.secaoTitulo}>Votos por candidato</h2>
-            <table className={estilos.tabela}>
-              <thead>
-                <tr>
-                  <th>Candidato</th>
-                  <th className={estilos.num}>Votos</th>
-                  <th className={estilos.num}>%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.resultado.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.nome}</td>
-                    <td className={estilos.num}>{c.votos}</td>
-                    <td className={estilos.num}>
-                      {totalVotos === 0
-                        ? "0"
-                        : (
-                            Math.round((c.votos / totalVotos) * 1000) / 10
-                          ).toLocaleString("pt-BR")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className={estilos.vencedor}>
-              {r.vencedores.length === 0
-                ? "Sem votos válidos: não há vencedor."
-                : r.vencedores.length === 1
-                  ? `Vencedor: ${r.vencedores[0].nome}, com ${contar(r.vencedores[0].votos, "voto", "votos")}.`
-                  : `Empate entre ${r.vencedores.map((v) => v.nome).join(" e ")}, com ${contar(r.vencedores[0].votos, "voto", "votos")} cada.`}
-            </p>
-          </section>
+          <ResultadoPorCandidato
+            resultado={r.resultado}
+            vencedores={r.vencedores}
+          />
         )}
 
-        <section className={estilos.secao}>
-          <h2 className={estilos.secaoTitulo}>
-            {maiuscula(unidade.plural)} que votaram ({r.votaram.length} de{" "}
-            {r.totalApartamentos})
-          </h2>
-          {r.votaram.length === 0 ? (
-            <p className={estilos.texto}>Nenhum voto.</p>
-          ) : (
-            r.blocos.map(({ bloco, total }) => {
-              const doBloco = porBloco.get(bloco) ?? [];
-              if (doBloco.length === 0) return null;
-              return (
-                <div key={bloco} className={estilos.bloco}>
-                  <h3 className={estilos.blocoTitulo}>
-                    {bloco}
-                    <span>
-                      {doBloco.length} de {total}
-                    </span>
-                  </h3>
-                  <ul className={estilos.votaram}>
-                    {doBloco.map((v) => (
-                      <li key={v.rotulo}>
-                        <span>{rotuloCurto(v.rotulo)}</span>
-                        <span className={estilos.mono}>
-                          {horaMinuto(v.horario)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })
-          )}
-        </section>
+        <QuemVotou
+          blocos={r.blocos}
+          votaram={r.votaram}
+          totalApartamentos={r.totalApartamentos}
+          unidades={unidade.plural}
+        />
 
         <section className={`${estilos.secao} ${estilos.assinaturas}`}>
           <h2 className={estilos.secaoTitulo}>Assinaturas</h2>
@@ -173,5 +115,103 @@ export default async function Relatorio({
         </footer>
       </article>
     </div>
+  );
+}
+
+function ResultadoPorCandidato({
+  resultado,
+  vencedores,
+}: {
+  resultado: NonNullable<Dados["resultado"]>;
+  vencedores: Dados["vencedores"];
+}) {
+  const totalVotos = resultado.reduce((n, c) => n + c.votos, 0);
+  return (
+    <section className={estilos.secao}>
+      <h2 className={estilos.secaoTitulo}>Votos por candidato</h2>
+      <table className={estilos.tabela}>
+        <thead>
+          <tr>
+            <th>Candidato</th>
+            <th className={estilos.num}>Votos</th>
+            <th className={estilos.num}>%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {resultado.map((c) => (
+            <tr key={c.id}>
+              <td>{c.nome}</td>
+              <td className={estilos.num}>{c.votos}</td>
+              <td className={estilos.num}>
+                {totalVotos === 0
+                  ? "0"
+                  : (
+                      Math.round((c.votos / totalVotos) * 1000) / 10
+                    ).toLocaleString("pt-BR")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={estilos.vencedor}>
+        {vencedores.length === 0
+          ? "Sem votos válidos: não há vencedor."
+          : vencedores.length === 1
+            ? `Vencedor: ${vencedores[0].nome}, com ${contar(vencedores[0].votos, "voto", "votos")}.`
+            : `Empate entre ${vencedores.map((v) => v.nome).join(" e ")}, com ${contar(vencedores[0].votos, "voto", "votos")} cada.`}
+      </p>
+    </section>
+  );
+}
+
+/** Quem votou, por bloco, com o horário; bloco sem voto não aparece. */
+function QuemVotou({
+  blocos,
+  votaram,
+  totalApartamentos,
+  unidades,
+}: {
+  blocos: Dados["blocos"];
+  votaram: Dados["votaram"];
+  totalApartamentos: number;
+  /** Plural do vocabulário: apartamentos, lotes, casas. */
+  unidades: string;
+}) {
+  const porBloco = agrupar(votaram, (v) => v.bloco);
+  return (
+    <section className={estilos.secao}>
+      <h2 className={estilos.secaoTitulo}>
+        {maiuscula(unidades)} que votaram ({votaram.length} de{" "}
+        {totalApartamentos})
+      </h2>
+      {votaram.length === 0 ? (
+        <p className={estilos.texto}>Nenhum voto.</p>
+      ) : (
+        blocos.map(({ bloco, total }) => {
+          const doBloco = porBloco.get(bloco) ?? [];
+          if (doBloco.length === 0) return null;
+          return (
+            <div key={bloco} className={estilos.bloco}>
+              <h3 className={estilos.blocoTitulo}>
+                {bloco}
+                <span>
+                  {doBloco.length} de {total}
+                </span>
+              </h3>
+              <ul className={estilos.votaram}>
+                {doBloco.map((v) => (
+                  <li key={v.rotulo}>
+                    <span>{rotuloCurto(v.rotulo)}</span>
+                    <span className={estilos.mono}>
+                      {horaMinuto(v.horario)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
+      )}
+    </section>
   );
 }

@@ -89,7 +89,7 @@ export function lerCadastro(): Promise<Cadastro> {
           umCompradorSo(a) &&
           a.documentos.length === 1 &&
           a.documentos[0].length === 11 &&
-          aptosDoDoc.get(a.documentos[0])!.length === 1,
+          aptosDoDoc.get(a.documentos[0])?.length === 1,
       ),
       cnpj: aptos.filter(
         (a) => a.documentos.length === 1 && a.documentos[0].length === 14,

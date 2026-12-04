@@ -6,6 +6,13 @@ import { assinarToken, lerToken } from "@/lib/token";
 const conteudo = { eleicaoId: 1, apartamentoId: 2, compradorId: 3 };
 const chave = (segredo: string) => new TextEncoder().encode(segredo);
 
+/** O segredo do .env, o mesmo que o módulo do token usa. */
+function segredo(): string {
+  const valor = process.env.VOTO_TOKEN_SECRET;
+  if (!valor) throw new Error("VOTO_TOKEN_SECRET não definida.");
+  return valor;
+}
+
 describe("token do voto", () => {
   it("assina e lê eleicaoId, apartamentoId e compradorId", async () => {
     const token = await assinarToken(conteudo);
@@ -14,7 +21,7 @@ describe("token do voto", () => {
 
   it("vale 10 minutos e só leva ids", async () => {
     const lido = decodeJwt(await assinarToken(conteudo));
-    expect(lido.exp! - lido.iat!).toBe(600);
+    expect(Number(lido.exp) - Number(lido.iat)).toBe(600);
     expect(Object.keys(lido).sort()).toEqual(
       ["apartamentoId", "compradorId", "eleicaoId", "exp", "iat"].sort(),
     );
@@ -41,7 +48,7 @@ describe("token do voto", () => {
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt(agora - 660)
       .setExpirationTime(agora - 60)
-      .sign(chave(process.env.VOTO_TOKEN_SECRET!));
+      .sign(chave(segredo()));
     expect(await lerToken(vencido)).toBeNull();
 
     const semAssinatura = new UnsecuredJWT(conteudo)
@@ -54,12 +61,12 @@ describe("token do voto", () => {
     const incompleto = await new SignJWT({ eleicaoId: 1, apartamentoId: 2 })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("10m")
-      .sign(chave(process.env.VOTO_TOKEN_SECRET!));
+      .sign(chave(segredo()));
     expect(await lerToken(incompleto)).toBeNull();
 
     const semValidade = await new SignJWT(conteudo)
       .setProtectedHeader({ alg: "HS256" })
-      .sign(chave(process.env.VOTO_TOKEN_SECRET!));
+      .sign(chave(segredo()));
     expect(await lerToken(semValidade)).toBeNull();
   });
 

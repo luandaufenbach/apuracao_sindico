@@ -79,8 +79,11 @@ function linhasDoBloco(bloco: number): Linha[] {
       });
     }
   }
-  const ap = (numero: string) =>
-    linhas.find((l) => l.unidade === `Ap ${numero}`)!;
+  const ap = (numero: string) => {
+    const linha = linhas.find((l) => l.unidade === `Ap ${numero}`);
+    if (!linha) throw new Error(`Ap ${numero} fora da planilha fictícia`);
+    return linha;
+  };
   const permuta = { nome: "Permutante Fictício", documento: undefined };
 
   if (bloco === 1) {

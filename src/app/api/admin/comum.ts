@@ -12,6 +12,7 @@ import {
   type Usuario,
 } from "@/lib/auth";
 import { AcessoNegado, EntradaInvalida, idBanco } from "@/lib/erros";
+import { registrarErro } from "@/lib/log";
 
 export { ErroHttp, lerCorpo } from "@/app/api/e/comum";
 
@@ -41,7 +42,7 @@ export async function responder(rota: () => Promise<unknown>) {
     }
     // A mensagem do DrizzleQueryError traz os parâmetros da consulta, que
     // podem ter documento de comprador: o log fica só com o erro do driver.
-    console.error(erro instanceof DrizzleQueryError ? erro.cause : erro);
+    registrarErro(erro instanceof DrizzleQueryError ? erro.cause : erro);
     return Response.json(
       { mensagem: "Erro interno. Tente de novo." },
       { status: 500, headers: semCache },

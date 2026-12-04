@@ -126,55 +126,7 @@ export function Auditoria({
           Atualizar
         </Botao>
       </div>
-      <div className={proprio.filtros}>
-        <Campo rotulo="Onde">
-          <select
-            className={`${estilos.controle} ${estilos.pequeno}`}
-            value={filtros.escopo}
-            onChange={(e) =>
-              mudar({ escopo: e.target.value as Filtros["escopo"] })
-            }
-          >
-            <option value="eleicao">Esta eleição</option>
-            <option value="tudo">Todo o painel</option>
-          </select>
-        </Campo>
-        <Campo rotulo="Ação">
-          <select
-            className={`${estilos.controle} ${estilos.pequeno}`}
-            value={filtros.grupo}
-            onChange={(e) => mudar({ grupo: e.target.value })}
-          >
-            {GRUPOS.map((g) => (
-              <option key={g.valor} value={g.valor}>
-                {g.rotulo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo rotulo="Usuário">
-          <select
-            className={`${estilos.controle} ${estilos.pequeno}`}
-            value={filtros.usuarioId}
-            onChange={(e) => mudar({ usuarioId: e.target.value })}
-          >
-            <option value="">Todos</option>
-            {usuarios.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nome}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <label className={estilos.marcar}>
-          <input
-            type="checkbox"
-            checked={filtros.godmode}
-            onChange={(e) => mudar({ godmode: e.target.checked })}
-          />
-          Só ações de godmode
-        </label>
-      </div>
+      <CamposFiltro filtros={filtros} usuarios={usuarios} aoMudar={mudar} />
       {erro && <Alerta>{erro}</Alerta>}
       {novidade && !erro && (
         <Alerta tom="info">Há ações novas no log. Toque em Atualizar.</Alerta>
@@ -184,31 +136,11 @@ export function Auditoria({
       ) : (
         <ol className={proprio.log}>
           {itens.map((i) => (
-            <li key={i.id} className={proprio.logItem}>
-              <span className={estilos.linhaMeta}>
-                {dataHora(i.criadoEm)}
-                {filtros.escopo === "tudo" && i.eleicao && ` · ${i.eleicao}`}
-              </span>
-              <span className={proprio.logAcao}>
-                {NOME_ACAO[i.acao] ?? i.acao}
-                {(i.detalhe ?? i.alvo) && (
-                  <span className={estilos.linhaMeta}>
-                    {" "}
-                    · {i.detalhe ?? i.alvo}
-                  </span>
-                )}
-              </span>
-              <span className={proprio.logQuem}>
-                {i.usuario ?? <Selo>Eleitor</Selo>}
-              </span>
-              {i.motivo && <span className={proprio.motivo}>{i.motivo}</span>}
-              {i.dados && Object.keys(i.dados).length > 0 && (
-                <details className={proprio.logDados}>
-                  <summary>Dados</summary>
-                  <pre>{JSON.stringify(i.dados, null, 2)}</pre>
-                </details>
-              )}
-            </li>
+            <LinhaDoLog
+              key={i.id}
+              item={i}
+              comEleicao={filtros.escopo === "tudo"}
+            />
           ))}
         </ol>
       )}
@@ -222,5 +154,98 @@ export function Auditoria({
         </Botao>
       )}
     </section>
+  );
+}
+
+function CamposFiltro({
+  filtros,
+  usuarios,
+  aoMudar,
+}: {
+  filtros: Filtros;
+  usuarios: UsuarioGod[];
+  aoMudar: (parte: Partial<Filtros>) => void;
+}) {
+  return (
+    <div className={proprio.filtros}>
+      <Campo rotulo="Onde">
+        <select
+          className={`${estilos.controle} ${estilos.pequeno}`}
+          value={filtros.escopo}
+          onChange={(e) =>
+            aoMudar({ escopo: e.target.value as Filtros["escopo"] })
+          }
+        >
+          <option value="eleicao">Esta eleição</option>
+          <option value="tudo">Todo o painel</option>
+        </select>
+      </Campo>
+      <Campo rotulo="Ação">
+        <select
+          className={`${estilos.controle} ${estilos.pequeno}`}
+          value={filtros.grupo}
+          onChange={(e) => aoMudar({ grupo: e.target.value })}
+        >
+          {GRUPOS.map((g) => (
+            <option key={g.valor} value={g.valor}>
+              {g.rotulo}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <Campo rotulo="Usuário">
+        <select
+          className={`${estilos.controle} ${estilos.pequeno}`}
+          value={filtros.usuarioId}
+          onChange={(e) => aoMudar({ usuarioId: e.target.value })}
+        >
+          <option value="">Todos</option>
+          {usuarios.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nome}
+            </option>
+          ))}
+        </select>
+      </Campo>
+      <label className={estilos.marcar}>
+        <input
+          type="checkbox"
+          checked={filtros.godmode}
+          onChange={(e) => aoMudar({ godmode: e.target.checked })}
+        />
+        Só ações de godmode
+      </label>
+    </div>
+  );
+}
+
+/** Uma ação do log; com `comEleicao`, diz também de qual eleição é. */
+function LinhaDoLog({ item, comEleicao }: { item: Item; comEleicao: boolean }) {
+  return (
+    <li className={proprio.logItem}>
+      <span className={estilos.linhaMeta}>
+        {dataHora(item.criadoEm)}
+        {comEleicao && item.eleicao && ` · ${item.eleicao}`}
+      </span>
+      <span className={proprio.logAcao}>
+        {NOME_ACAO[item.acao] ?? item.acao}
+        {(item.detalhe ?? item.alvo) && (
+          <span className={estilos.linhaMeta}>
+            {" "}
+            · {item.detalhe ?? item.alvo}
+          </span>
+        )}
+      </span>
+      <span className={proprio.logQuem}>
+        {item.usuario ?? <Selo>Eleitor</Selo>}
+      </span>
+      {item.motivo && <span className={proprio.motivo}>{item.motivo}</span>}
+      {item.dados && Object.keys(item.dados).length > 0 && (
+        <details className={proprio.logDados}>
+          <summary>Dados</summary>
+          <pre>{JSON.stringify(item.dados, null, 2)}</pre>
+        </details>
+      )}
+    </li>
   );
 }
