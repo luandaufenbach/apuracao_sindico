@@ -317,7 +317,7 @@ function lerApartamento(
   if (/^box\b/i.test(unidade)) {
     return {
       origem,
-      motivo: `${unidade}: box não é apartamento e não vota.`,
+      motivo: `${unidade}: box não é unidade e não vota.`,
       box: true,
     };
   }
@@ -327,7 +327,11 @@ function lerApartamento(
   }
   const bloco = m.colunas.bloco === null ? blocoDaAba : cel(m.colunas.bloco);
   if (!bloco) {
-    return { origem, motivo: `${unidade}: linha sem bloco.`, box: false };
+    return {
+      origem,
+      motivo: `${unidade}: linha sem bloco ou quadra.`,
+      box: false,
+    };
   }
 
   const avisos: string[] = [];
@@ -525,7 +529,7 @@ export async function gravarImportacao(entrada: {
   const empreendimentoId = validar(idBanco, entrada.empreendimentoId);
   const { previa } = entrada;
   if (previa.apartamentos.length === 0) {
-    throw new EntradaInvalida("A planilha não tem apartamentos para importar.");
+    throw new EntradaInvalida("A planilha não tem unidades para importar.");
   }
 
   return db.transaction(async (tx) => {

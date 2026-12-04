@@ -3,6 +3,8 @@
 // regra volta com 200 e `{ ok: false, erro }`; os demais erros, com status HTTP
 // e `{ mensagem }`, viram ErroApi.
 
+import type { Vocabulario } from "./vocabulario";
+
 export type StatusEleicao = "rascunho" | "aberta" | "encerrada" | "publicada";
 
 export type Candidato = {
@@ -18,6 +20,8 @@ export type Eleicao = {
   empreendimento: string;
   titulo: string;
   status: StatusEleicao;
+  /** Como o empreendimento chama unidades e grupos (lote e quadra...). */
+  vocabulario: Vocabulario;
   candidatos: Candidato[];
 };
 

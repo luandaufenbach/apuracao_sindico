@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod/mini";
 
 import {
@@ -13,8 +13,10 @@ import {
   type Proximo,
   type RespostaVotar,
 } from "@/lib/api-publica";
+import { deduzirVocabulario, genero, maiuscula } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { useConsultaPeriodica } from "@/ui/use-consulta-periodica";
+import { ProvedorVocabulario } from "@/ui/vocabulario";
 
 import { AvisoBloqueado, AvisoJaVotou, AvisoSoMesa } from "./avisos";
 import { Candidatos } from "./candidatos";
@@ -137,6 +139,12 @@ export function Eleitor({ codigo }: { codigo: string }) {
   const [ultimo, setUltimo] = useState<Comprovante | null>(null);
   const [proximos, setProximos] = useState<Proximo[]>([]);
   const comprovantes = useComprovantes(codigo);
+  // Apartamento e bloco, lote e quadra...: pelos rótulos da própria votação.
+  const vocabulario = useMemo(
+    () => deduzirVocabulario(apartamentos ?? []),
+    [apartamentos],
+  );
+  const { unidade } = vocabulario;
 
   // Fotos dos candidatos vêm junto: uma chamada ao abrir e outra quando a
   // votação abre (os candidatos podem ter mudado antes da abertura).
@@ -272,85 +280,95 @@ export function Eleitor({ codigo }: { codigo: string }) {
     (!eleicao && falhaEleicao) || (!apartamentos && falhaApartamentos) || null;
   if (falha?.status === 404) {
     return (
-      <main className={e.tela}>
-        <Topo />
-        <Aviso
-          icone="triangle-alert"
-          tom="aviso"
-          titulo="Votação não encontrada"
-        >
-          Confira o link ou aponte a câmera de novo para o QR code do telão.
-        </Aviso>
-      </main>
+      <ProvedorVocabulario value={vocabulario}>
+        <main className={e.tela}>
+          <Topo />
+          <Aviso
+            icone="triangle-alert"
+            tom="aviso"
+            titulo="Votação não encontrada"
+          >
+            Confira o link ou aponte a câmera de novo para o QR code do telão.
+          </Aviso>
+        </main>
+      </ProvedorVocabulario>
     );
   }
   if (falha) {
     return (
-      <main className={e.tela}>
-        <Topo />
-        <Aviso
-          icone="triangle-alert"
-          tom="perigo"
-          titulo="Não foi possível abrir a votação"
-          acoes={
-            <Botao
-              variante="secundario"
-              tamanho="g"
-              larguraTotal
-              iconeEsquerda="refresh-cw"
-              onClick={tentarDeNovo}
-            >
-              Tentar de novo
-            </Botao>
-          }
-        >
-          {falha.message}
-        </Aviso>
-      </main>
+      <ProvedorVocabulario value={vocabulario}>
+        <main className={e.tela}>
+          <Topo />
+          <Aviso
+            icone="triangle-alert"
+            tom="perigo"
+            titulo="Não foi possível abrir a votação"
+            acoes={
+              <Botao
+                variante="secundario"
+                tamanho="g"
+                larguraTotal
+                iconeEsquerda="refresh-cw"
+                onClick={tentarDeNovo}
+              >
+                Tentar de novo
+              </Botao>
+            }
+          >
+            {falha.message}
+          </Aviso>
+        </main>
+      </ProvedorVocabulario>
     );
   }
   if (!eleicao || !apartamentos) {
     return (
-      <main className={e.tela}>
-        <Carregando />
-      </main>
+      <ProvedorVocabulario value={vocabulario}>
+        <main className={e.tela}>
+          <Carregando />
+        </main>
+      </ProvedorVocabulario>
     );
   }
 
   const inicio: Rota = { tela: "inicio" };
   const telaInicio = (
-    <main className={e.tela}>
-      <Inicio
-        eleicao={eleicao}
-        apartamentos={apartamentos}
-        comprovantes={comprovantes.lista}
-        aoEscolherBloco={(bloco) => ir({ tela: "grade", bloco })}
-      />
-    </main>
+    <ProvedorVocabulario value={vocabulario}>
+      <main className={e.tela}>
+        <Inicio
+          eleicao={eleicao}
+          apartamentos={apartamentos}
+          comprovantes={comprovantes.lista}
+          aoEscolherBloco={(bloco) => ir({ tela: "grade", bloco })}
+        />
+      </main>
+    </ProvedorVocabulario>
   );
 
   if (rota.tela === "comprovante") {
     const atual = ultimo ?? comprovantes.lista.at(-1);
     if (!atual) return telaInicio;
     return (
-      <main className={e.tela}>
-        <Topo />
-        <TelaComprovante
-          comprovante={atual}
-          proximos={ultimo ? proximos : []}
-          anteriores={comprovantes.lista.filter(
-            (c) => c.codigo !== atual.codigo,
-          )}
-          aoVotarProximo={(p) =>
-            ir({
-              tela: "apartamento",
-              apartamentoId: p.apartamentoId,
-              candidato: true,
-            })
-          }
-          aoConcluir={() => ir(inicio)}
-        />
-      </main>
+      <ProvedorVocabulario value={vocabulario}>
+        <main className={e.tela}>
+          <Topo />
+          <TelaComprovante
+            comprovante={atual}
+            proximos={ultimo ? proximos : []}
+            anteriores={comprovantes.lista.filter(
+              (c) => c.codigo !== atual.codigo,
+            )}
+            aoVotarProximo={(p) =>
+              ir({
+                tela: "apartamento",
+                apartamentoId: p.apartamentoId,
+                candidato: true,
+              })
+            }
+            aoConcluir={() => ir(inicio)}
+          />
+        </main>
+      </ProvedorVocabulario>
     );
   }
 
@@ -360,42 +378,47 @@ export function Eleitor({ codigo }: { codigo: string }) {
   if (rota.tela === "grade") {
     if (!apartamentos.some((a) => a.bloco === rota.bloco)) return telaInicio;
     return (
-      <main className={e.tela}>
-        <Topo aoVoltar={() => voltar(inicio)} passo="Passo 1 de 3" />
-        <Grade
-          bloco={rota.bloco}
-          apartamentos={apartamentos}
-          aoEscolher={(a) =>
-            ir({ tela: "apartamento", apartamentoId: a.id, candidato: false })
-          }
-        />
-      </main>
+      <ProvedorVocabulario value={vocabulario}>
+        <main className={e.tela}>
+          <Topo aoVoltar={() => voltar(inicio)} passo="Passo 1 de 3" />
+          <Grade
+            bloco={rota.bloco}
+            apartamentos={apartamentos}
+            aoEscolher={(a) =>
+              ir({ tela: "apartamento", apartamentoId: a.id, candidato: false })
+            }
+          />
+        </main>
+      </ProvedorVocabulario>
     );
   }
 
   const apartamento = apartamentos.find((a) => a.id === rota.apartamentoId);
   if (!apartamento) {
     return (
-      <main className={e.tela}>
-        <Topo aoVoltar={() => voltar(inicio)} />
-        <Aviso
-          icone="triangle-alert"
-          tom="aviso"
-          titulo="Apartamento não encontrado"
-          acoes={
-            <Botao
-              variante="secundario"
-              tamanho="g"
-              larguraTotal
-              onClick={() => ir(inicio)}
-            >
-              Voltar ao início
-            </Botao>
-          }
-        >
-          O link não corresponde a nenhum apartamento desta votação.
-        </Aviso>
-      </main>
+      <ProvedorVocabulario value={vocabulario}>
+        <main className={e.tela}>
+          <Topo aoVoltar={() => voltar(inicio)} />
+          <Aviso
+            icone="triangle-alert"
+            tom="aviso"
+            titulo={`${maiuscula(unidade.singular)} não ${genero(unidade, "encontrado", "encontrada")}`}
+            acoes={
+              <Botao
+                variante="secundario"
+                tamanho="g"
+                larguraTotal
+                onClick={() => ir(inicio)}
+              >
+                Voltar ao início
+              </Botao>
+            }
+          >
+            O link não corresponde a {genero(unidade, "nenhum", "nenhuma")}{" "}
+            {unidade.singular} desta votação.
+          </Aviso>
+        </main>
+      </ProvedorVocabulario>
     );
   }
 
@@ -454,24 +477,30 @@ export function Eleitor({ codigo }: { codigo: string }) {
   const emAviso =
     apartamento.jaVotou || apartamento.bloqueado || apartamento.soMesa;
   return (
-    <main className={e.tela}>
-      <Topo
-        aoVoltar={() =>
-          voltar(
-            naCandidatura
-              ? {
-                  tela: "apartamento",
-                  apartamentoId: apartamento.id,
-                  candidato: false,
-                }
-              : grade,
-          )
-        }
-        passo={
-          emAviso ? undefined : naCandidatura ? "Passo 3 de 3" : "Passo 2 de 3"
-        }
-      />
-      {conteudo}
-    </main>
+    <ProvedorVocabulario value={vocabulario}>
+      <main className={e.tela}>
+        <Topo
+          aoVoltar={() =>
+            voltar(
+              naCandidatura
+                ? {
+                    tela: "apartamento",
+                    apartamentoId: apartamento.id,
+                    candidato: false,
+                  }
+                : grade,
+            )
+          }
+          passo={
+            emAviso
+              ? undefined
+              : naCandidatura
+                ? "Passo 3 de 3"
+                : "Passo 2 de 3"
+          }
+        />
+        {conteudo}
+      </main>
+    </ProvedorVocabulario>
   );
 }

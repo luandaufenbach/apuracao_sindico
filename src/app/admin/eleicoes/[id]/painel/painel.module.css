@@ -79,6 +79,17 @@
   cursor: pointer;
   transition: box-shadow var(--duration-fast) var(--ease-out);
 }
+/* Rótulo longo termina em reticências; o nome inteiro fica no title. */
+.aptoTexto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (pointer: coarse) {
+  .apto {
+    height: 44px;
+  }
+}
 .apto:focus-visible {
   outline: none;
   box-shadow: var(--focus-shadow);

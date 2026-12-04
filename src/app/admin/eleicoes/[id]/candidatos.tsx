@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import type { StatusEleicao } from "@/lib/eleicoes";
+import { maiuscula, type Termo } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Dialogo } from "@/ui/dialogo";
 import { FotoCandidato } from "@/ui/foto-candidato";
@@ -61,11 +62,14 @@ export function Candidatos({
   status,
   candidatos,
   apartamentos,
+  unidade,
 }: {
   eleicaoId: number;
   status: StatusEleicao;
   candidatos: Candidato[];
   apartamentos: { id: number; nome: string }[];
+  /** Como o empreendimento chama as unidades (apartamento, lote...). */
+  unidade: Termo;
 }) {
   const [edicao, setEdicao] = useState<Edicao | null>(null);
   const rascunho = status === "rascunho";
@@ -151,6 +155,7 @@ export function Candidatos({
           inicial={edicao}
           podeRemover={rascunho}
           apartamentos={apartamentos}
+          unidade={unidade}
           aoFechar={() => setEdicao(null)}
         />
       )}
@@ -163,12 +168,14 @@ function EditarCandidato({
   inicial,
   podeRemover,
   apartamentos,
+  unidade,
   aoFechar,
 }: {
   eleicaoId: number;
   inicial: Edicao;
   podeRemover: boolean;
   apartamentos: { id: number; nome: string }[];
+  unidade: Termo;
   aoFechar: () => void;
 }) {
   const router = useRouter();
@@ -273,7 +280,7 @@ function EditarCandidato({
           />
         </Campo>
         <div className={estilos.grade2}>
-          <Campo rotulo="Apartamento" dica="Opcional.">
+          <Campo rotulo={maiuscula(unidade.singular)} dica="Opcional.">
             <select
               className={estilos.controle}
               value={c.apartamentoId ?? ""}
@@ -284,7 +291,7 @@ function EditarCandidato({
                 })
               }
             >
-              <option value="">Sem apartamento</option>
+              <option value="">Sem {unidade.singular}</option>
               {apartamentos.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.nome}

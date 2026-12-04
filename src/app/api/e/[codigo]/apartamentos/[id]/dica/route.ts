@@ -30,7 +30,7 @@ export async function GET(
     const el = await eleicaoPorCodigo(ctx.params);
     const id = idApartamento.safeParse((await ctx.params).id);
     if (!id.success) {
-      throw new ErroHttp(404, "Apartamento não encontrado nesta eleição.");
+      throw new ErroHttp(404, "Unidade não encontrada nesta eleição.");
     }
     const linhas = await db
       .select({ documento: comprador.documento })
@@ -50,7 +50,7 @@ export async function GET(
       )
       .orderBy(comprador.id);
     if (linhas.length === 0) {
-      throw new ErroHttp(404, "Apartamento não encontrado nesta eleição.");
+      throw new ErroHttp(404, "Unidade não encontrada nesta eleição.");
     }
 
     const dicas = new Map<string, { tipo: TipoDocumento; prefixo: string }>();

@@ -31,8 +31,8 @@ export function Excluir({
     <section className={estilos.cartao}>
       <h2 className={estilos.cartaoTitulo}>Excluir empreendimento</h2>
       <p className={estilos.texto}>
-        Apaga os apartamentos, os compradores e as eleições sem voto. Não dá
-        para excluir se alguma eleição já tem voto.
+        Apaga as unidades, os compradores e as eleições sem voto. Não dá para
+        excluir se alguma eleição já tem voto.
       </p>
       <Botao
         variante="contorno"
@@ -44,7 +44,7 @@ export function Excluir({
       {aberto && (
         <DialogoMotivo
           titulo="Excluir o empreendimento?"
-          descricao="Apartamentos, compradores e eleições são apagados de vez. Não dá para desfazer."
+          descricao="Unidades, compradores e eleições são apagados de vez. Não dá para desfazer."
           rotuloConfirmar="Excluir empreendimento"
           podeConfirmar={confirmacao.trim() === nome.trim()}
           dicaMotivo="Obrigatório. Fica no log de auditoria."

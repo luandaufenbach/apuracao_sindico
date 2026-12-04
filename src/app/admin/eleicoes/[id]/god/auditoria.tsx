@@ -19,7 +19,7 @@ const NOME_GRUPO: Record<GrupoAcao, string> = {
   voto: "Votos",
   eleicao: "Eleição",
   documento: "Documento do eleitor",
-  apto: "Apartamentos",
+  apto: "Unidades",
   candidato: "Candidatos",
   usuario: "Usuários",
   sessao: "Entradas no painel",

@@ -1,7 +1,9 @@
 import type { Apartamento, Eleicao } from "@/lib/api-publica";
+import { genero, quantidade } from "@/lib/vocabulario";
 import { Brilho } from "@/ui/brilho";
 import { Icone } from "@/ui/icone";
 import { Selo } from "@/ui/selo";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import type { Comprovante } from "./comprovantes";
 import e from "./eleitor.module.css";
@@ -25,7 +27,7 @@ const ESTADO = {
     ),
     titulo: null,
     texto:
-      "Um voto por apartamento. Tenha em mãos o CPF do comprador ou o CNPJ da empresa.",
+      "Um voto por {unidade}. Tenha em mãos o CPF do comprador ou o CNPJ da empresa.",
   },
   encerrada: {
     selo: <Selo>Votação encerrada</Selo>,
@@ -60,6 +62,7 @@ export function Inicio({
   aoEscolherBloco: (bloco: string) => void;
 }) {
   const estado = ESTADO[eleicao.status];
+  const { unidade, grupo } = useVocabulario();
   const aberta = eleicao.status === "aberta";
   return (
     <>
@@ -69,14 +72,16 @@ export function Inicio({
         {estado.selo}
         <div className={e.estado} aria-live="polite">
           {estado.titulo && <h2 className={e.estadoTitulo}>{estado.titulo}</h2>}
-          <p className={e.sub}>{estado.texto}</p>
+          <p className={e.sub}>
+            {estado.texto.replace("{unidade}", unidade.singular)}
+          </p>
         </div>
       </Brilho>
 
       {aberta && (
         <section className={e.secao} aria-labelledby="escolha-bloco">
           <h2 id="escolha-bloco" className={e.rotulo}>
-            Escolha o bloco
+            Escolha {genero(grupo, "o", "a")} {grupo.singular}
           </h2>
           <div className={e.blocos}>
             {blocosDe(apartamentos).map(([bloco, total]) => (
@@ -89,7 +94,7 @@ export function Inicio({
                 <span>
                   <span className={e.blocoNome}>{bloco}</span>
                   <span className={e.blocoInfo}>
-                    {total === 1 ? "1 apartamento" : `${total} apartamentos`}
+                    {quantidade(total, unidade)}
                   </span>
                 </span>
                 <Icone nome="chevron-right" className={e.blocoSeta} />

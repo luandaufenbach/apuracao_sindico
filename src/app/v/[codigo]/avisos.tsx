@@ -1,7 +1,9 @@
 // Estados de tela cheia do apartamento escolhido: já votou, bloqueado e só
 // pela mesa. As ações levam de volta à grade do bloco ou ao início.
 import type { Apartamento } from "@/lib/api-publica";
+import { concordar, genero, maiuscula } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import type { Comprovante } from "./comprovantes";
 import { formatarHora, nomeApartamento } from "./formato";
@@ -10,6 +12,7 @@ import { Aviso } from "./pecas";
 type Acoes = { aoOutroApartamento: () => void; aoInicio: () => void };
 
 function AcoesPadrao({ aoOutroApartamento, aoInicio }: Acoes) {
+  const { unidade } = useVocabulario();
   return (
     <>
       <Botao
@@ -18,7 +21,7 @@ function AcoesPadrao({ aoOutroApartamento, aoInicio }: Acoes) {
         larguraTotal
         onClick={aoOutroApartamento}
       >
-        Escolher outro apartamento
+        Escolher {concordar(unidade, "outro")} {unidade.singular}
       </Botao>
       <Botao variante="fantasma" tamanho="g" larguraTotal onClick={aoInicio}>
         Voltar ao início
@@ -40,13 +43,15 @@ export function AvisoJaVotou({
   conexaoCaiu?: boolean;
 }) {
   const olho = nomeApartamento(apartamento);
+  const { unidade } = useVocabulario();
+  const este = genero(unidade, "este", "esta");
   if (comprovante) {
     return (
       <Aviso
         icone="circle-check"
         tom="sucesso"
         olho={olho}
-        titulo="Você já votou por este apartamento"
+        titulo={`Você já votou por ${este} ${unidade.singular}`}
         acoes={<AcoesPadrao {...acoes} />}
       >
         Comprovante {comprovante.codigo}, registrado às{" "}
@@ -60,7 +65,7 @@ export function AvisoJaVotou({
         icone="info"
         tom="info"
         olho={olho}
-        titulo="O voto deste apartamento já foi registrado"
+        titulo={`O voto ${genero(unidade, "deste", "desta")} ${unidade.singular} já foi registrado`}
         acoes={<AcoesPadrao {...acoes} />}
       >
         A conexão caiu antes do comprovante chegar. Procure a mesa para conferir
@@ -73,11 +78,11 @@ export function AvisoJaVotou({
       icone="circle-check"
       tom="aviso"
       olho={olho}
-      titulo="Este apartamento já votou"
+      titulo={`${maiuscula(este)} ${unidade.singular} já votou`}
       acoes={<AcoesPadrao {...acoes} />}
     >
-      Cada apartamento vota uma vez. Se ninguém da sua casa votou, procure a
-      mesa.
+      Cada {unidade.singular} vota uma vez. Se ninguém da sua família votou,
+      procure a mesa.
     </Aviso>
   );
 }
@@ -86,12 +91,13 @@ export function AvisoBloqueado({
   apartamento,
   ...acoes
 }: Acoes & { apartamento: Apartamento }) {
+  const { unidade } = useVocabulario();
   return (
     <Aviso
       icone="lock"
       tom="perigo"
       olho={nomeApartamento(apartamento)}
-      titulo="Apartamento bloqueado. Procure a mesa."
+      titulo={`${maiuscula(unidade.singular)} ${concordar(unidade, "bloqueado")}. Procure a mesa.`}
       acoes={<AcoesPadrao {...acoes} />}
     >
       Três documentos não conferiram com os compradores. A mesa confere o
@@ -104,12 +110,13 @@ export function AvisoSoMesa({
   apartamento,
   ...acoes
 }: Acoes & { apartamento: Apartamento }) {
+  const { unidade } = useVocabulario();
   return (
     <Aviso
       icone="landmark"
       tom="aviso"
       olho={nomeApartamento(apartamento)}
-      titulo="Este apartamento vota na mesa"
+      titulo={`${maiuscula(genero(unidade, "este", "esta"))} ${unidade.singular} vota na mesa`}
       acoes={<AcoesPadrao {...acoes} />}
     >
       Não há CPF ou CNPJ de comprador cadastrado para votar pelo celular.

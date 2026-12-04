@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { agrupar } from "@/lib/agrupar";
+import { concordar, genero, maiuscula } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Selo } from "@/ui/selo";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import estilos from "../../../admin.module.css";
 import { chamarApi, mensagemDe } from "../../../cliente";
@@ -34,6 +36,8 @@ export function Buscar({
   apartamentos: ApartamentoGod[];
 }) {
   const eleicaoId = eleicao.id;
+  const { unidade } = useVocabulario();
+  const aUnidade = `${genero(unidade, "o", "a")} ${unidade.singular}`;
   // Com o resultado publicado, o servidor recusa anular: o botão some.
   const podeAnular = eleicao.status !== "publicada";
   const router = useRouter();
@@ -94,18 +98,18 @@ export function Buscar({
       <section className={estilos.cartao}>
         <h2 className={estilos.cartaoTitulo}>Buscar voto</h2>
         <p className={estilos.texto}>
-          Só aqui aparece o candidato escolhido. A busca por apartamento mostra
-          também votos anulados e os que foram movidos dali.
+          Só aqui aparece o candidato escolhido. A busca por {unidade.singular}{" "}
+          mostra também votos anulados e os que foram movidos dali.
         </p>
         <div className={estilos.grade2}>
           <form className={proprio.busca} onSubmit={porApartamento}>
-            <Campo rotulo="Por apartamento">
+            <Campo rotulo={`Por ${unidade.singular}`}>
               <select
                 className={estilos.controle}
                 value={apartamentoId}
                 onChange={(e) => setApartamentoId(e.target.value)}
               >
-                <option value="">Escolha o apartamento</option>
+                <option value="">Escolha {aUnidade}</option>
                 {[...agrupar(apartamentos, (a) => a.bloco)].map(
                   ([bloco, aptos]) => (
                     <optgroup key={bloco} label={bloco}>
@@ -174,7 +178,7 @@ export function Buscar({
       {acao?.tipo === "anular" && (
         <DialogoMotivo
           titulo={`Anular o voto do ${acao.voto.rotulo}?`}
-          descricao="O voto fica guardado como anulado e o apartamento pode votar de novo."
+          descricao={`O voto fica guardado como anulado e ${aUnidade} pode votar de novo.`}
           rotuloConfirmar="Anular voto"
           aoFechar={() => setAcao(null)}
           aoConfirmar={async (motivo) => {
@@ -182,7 +186,7 @@ export function Buscar({
               corpo: { motivo },
             });
             await depoisDaAcao(
-              `Voto do ${acao.voto.rotulo} anulado. O apartamento pode votar de novo.`,
+              `Voto ${genero(unidade, "do", "da")} ${acao.voto.rotulo} anulado. ${maiuscula(aUnidade)} pode votar de novo.`,
             );
           }}
         />
@@ -296,6 +300,7 @@ function DialogoMover({
   aoFechar: () => void;
   aoMover: (mensagem: string) => Promise<void>;
 }) {
+  const { unidade } = useVocabulario();
   const [destino, setDestino] = useState("");
   const livres = apartamentos.filter(
     (a) => !a.votou && a.id !== voto.apartamentoId,
@@ -304,7 +309,7 @@ function DialogoMover({
   return (
     <DialogoMotivo
       titulo={`Mover o voto do ${voto.rotulo}?`}
-      descricao="O voto vai para outro apartamento, com o mesmo candidato e quem votou. Só vale para apartamento sem voto."
+      descricao={`O voto vai para ${concordar(unidade, "outro")} ${unidade.singular}, com o mesmo candidato e quem votou. Só vale para ${unidade.singular} sem voto.`}
       rotuloConfirmar="Mover voto"
       podeConfirmar={!!destino}
       aoFechar={aoFechar}
@@ -313,18 +318,20 @@ function DialogoMover({
           corpo: { apartamentoDestinoId: Number(destino), motivo },
         });
         await aoMover(
-          `Voto movido do ${voto.rotulo} para ${rotuloDestino ? nomeApto(rotuloDestino) : "o novo apartamento"}.`,
+          `Voto movido ${genero(unidade, "do", "da")} ${voto.rotulo} para ${rotuloDestino ? nomeApto(rotuloDestino) : `${genero(unidade, "o", "a")} ${concordar(unidade, "novo")} ${unidade.singular}`}.`,
         );
       }}
     >
-      <Campo rotulo="Apartamento de destino">
+      <Campo rotulo={`${maiuscula(unidade.singular)} de destino`}>
         <select
           className={estilos.controle}
           value={destino}
           onChange={(e) => setDestino(e.target.value)}
           required
         >
-          <option value="">Escolha um apartamento sem voto</option>
+          <option value="">
+            Escolha {genero(unidade, "um", "uma")} {unidade.singular} sem voto
+          </option>
           {[...agrupar(livres, (a) => a.bloco)].map(([bloco, aptos]) => (
             <optgroup key={bloco} label={bloco}>
               {aptos.map((a) => (

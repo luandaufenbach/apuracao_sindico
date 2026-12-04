@@ -10,6 +10,7 @@ import {
   type StatusEleicao,
   type Telao as Placar,
 } from "@/lib/api-publica";
+import { maiuscula } from "@/lib/vocabulario";
 import { Brilho } from "@/ui/brilho";
 import { FotoCandidato } from "@/ui/foto-candidato";
 import { useConsultaPeriodica } from "@/ui/use-consulta-periodica";
@@ -173,11 +174,13 @@ export function Telao({ codigo }: { codigo: string }) {
                     {votaram}
                     <span className={t.total}>de {total}</span>
                   </p>
-                  <p className={t.legenda}>apartamentos votaram</p>
+                  <p className={t.legenda}>
+                    {eleicao.vocabulario.unidade.plural} votaram
+                  </p>
                   <div
                     className={t.barra}
                     role="progressbar"
-                    aria-label="Apartamentos que votaram"
+                    aria-label={`${maiuscula(eleicao.vocabulario.unidade.plural)} que votaram`}
                     aria-valuemin={0}
                     aria-valuemax={total}
                     aria-valuenow={votaram}
@@ -298,7 +301,7 @@ function Resultado({
         );
       })}
       <p className={t.rodapeResultado}>
-        {votaram} de {total} apartamentos votaram
+        {votaram} de {total} {eleicao.vocabulario.unidade.plural} votaram
       </p>
     </section>
   );

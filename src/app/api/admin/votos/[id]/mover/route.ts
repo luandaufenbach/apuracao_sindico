@@ -12,7 +12,7 @@ const corpoMover = z.object({
 
 const RECUSAS = {
   ja_anulado: "Este voto está anulado e não pode ser movido.",
-  destino_ja_votou: "O apartamento de destino já tem voto válido.",
+  destino_ja_votou: "A unidade de destino já tem voto válido.",
 };
 
 /** Leva o voto para outro apartamento; falha se o destino já votou (R1). */

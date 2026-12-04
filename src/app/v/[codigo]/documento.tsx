@@ -10,8 +10,10 @@ import {
   type Sugestao,
 } from "@/lib/api-publica";
 import { type TipoDocumento, validarDocumento } from "@/lib/documento";
+import { concordar, genero, maiuscula, type Termo } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Icone } from "@/ui/icone";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import { AvisoSoMesa } from "./avisos";
 import { CampoDocumento } from "./campo-documento";
@@ -44,11 +46,11 @@ function tipoDasDicas(dicas: Dica[]): TipoDocumento | null {
   return tipos.size === 1 ? dicas[0].tipo : null;
 }
 
-function textoDaDica(dicas: Dica[]): string {
+function textoDaDica(dicas: Dica[], unidade: Termo): string {
   if (dicas.length === 1) {
     return dicas[0].tipo === "cpf"
       ? "Os 3 primeiros números do CPF já estão no campo. Digite o resto."
-      : "Apartamento comprado por empresa. Os 3 primeiros caracteres do CNPJ já estão no campo.";
+      : `${maiuscula(unidade.singular)} ${concordar(unidade, "comprado")} por empresa. Os 3 primeiros caracteres do CNPJ já estão no campo.`;
   }
   const prefixos = (tipo: TipoDocumento) =>
     dicas
@@ -126,6 +128,8 @@ export function Documento({
   }, [codigo, apartamento.id, tentativaDica]);
 
   const olho = nomeApartamento(apartamento);
+  const { unidade, grupo } = useVocabulario();
+  const pelo = genero(unidade, "pelo", "pela");
 
   if (falhaDica) {
     return (
@@ -133,7 +137,7 @@ export function Documento({
         icone="triangle-alert"
         tom="perigo"
         olho={olho}
-        titulo="Não foi possível abrir o apartamento"
+        titulo={`Não foi possível abrir ${genero(unidade, "o", "a")} ${unidade.singular}`}
         acoes={
           <Botao
             variante="secundario"
@@ -175,13 +179,13 @@ export function Documento({
     if (!doc) {
       const tipoAtual = tipoExibido(tipoCampo, valor);
       const faltam = TAMANHO[tipoAtual] - valor.length;
-      const unidade = tipoAtual === "cpf" ? "número" : "caractere";
+      const item = tipoAtual === "cpf" ? "número" : "caractere";
       setErro(
         faltam <= 0
           ? INVALIDO
           : faltam === 1
-            ? `Falta 1 ${unidade}.`
-            : `Faltam ${faltam} ${unidade}s.`,
+            ? `Falta 1 ${item}.`
+            : `Faltam ${faltam} ${item}s.`,
       );
       return;
     }
@@ -260,20 +264,20 @@ export function Documento({
     const [unica] = sugestoes.lista.length === 1 ? sugestoes.lista : [];
     const jaVotou = (s: Sugestao) =>
       s.votouEm &&
-      `O ${s.rotulo} já votou às ${formatarHora(s.votouEm)}. Procure a mesa.`;
+      `${genero(unidade, "O", "A")} ${s.rotulo} já votou às ${formatarHora(s.votouEm)}. Procure a mesa.`;
     return (
       <>
         <Cabeca
           olho={olho}
           titulo={
             unica
-              ? `Este ${nome} é do ${nomeApartamento(unica)}`
-              : `Este ${nome} é de outros apartamentos`
+              ? `Este ${nome} é ${genero(grupo, "do", "da")} ${nomeApartamento(unica)}`
+              : `Este ${nome} é de ${concordar(unidade, "outros")} ${unidade.plural}`
           }
         >
           {unica
-            ? jaVotou(unica) || `Votar pelo ${unica.rotulo}?`
-            : "Escolha por qual apartamento votar. Quem tem mais de um vota um por um."}
+            ? jaVotou(unica) || `Votar ${pelo} ${unica.rotulo}?`
+            : `Escolha por qual ${unidade.singular} votar. Quem tem mais de ${genero(unidade, "um", "uma")} vota ${genero(unidade, "um por um", "uma por uma")}.`}
         </Cabeca>
         {!unica && (
           <div className={e.sugestoes}>
@@ -292,7 +296,7 @@ export function Documento({
                     disabled={aceitando !== null}
                     onClick={() => aceitar(s, sugestoes.documento)}
                   >
-                    Votar pelo {s.rotulo}
+                    Votar {pelo} {s.rotulo}
                   </Botao>
                 )}
               </div>
@@ -308,7 +312,7 @@ export function Documento({
               carregando={aceitando !== null}
               onClick={() => aceitar(unica, sugestoes.documento)}
             >
-              Votar pelo {unica.rotulo}
+              Votar {pelo} {unica.rotulo}
             </Botao>
           )}
           <Botao
@@ -331,7 +335,7 @@ export function Documento({
             disabled={aceitando !== null}
             onClick={aoOutroApartamento}
           >
-            Escolher outro apartamento
+            Escolher {concordar(unidade, "outro")} {unidade.singular}
           </Botao>
         </div>
       </>
@@ -341,7 +345,7 @@ export function Documento({
   return (
     <>
       <Cabeca olho={olho} titulo="Complete o documento do comprador">
-        {textoDaDica(dicas)}
+        {textoDaDica(dicas, unidade)}
       </Cabeca>
       <form className={e.formulario} onSubmit={enviar} noValidate>
         {recado && (

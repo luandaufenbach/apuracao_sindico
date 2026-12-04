@@ -1,5 +1,7 @@
 import type { Proximo } from "@/lib/api-publica";
+import { genero } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import type { Comprovante } from "./comprovantes";
 import e from "./eleitor.module.css";
@@ -25,6 +27,7 @@ export function TelaComprovante({
   aoVotarProximo: (proximo: Proximo) => void;
   aoConcluir: () => void;
 }) {
+  const { grupo } = useVocabulario();
   return (
     <>
       <div className={e.cabeca} aria-live="polite">
@@ -60,7 +63,7 @@ export function TelaComprovante({
               iconeDireita="arrow-right"
               onClick={() => aoVotarProximo(p)}
             >
-              Votar pelo {nomeApartamento(p)}
+              Votar {genero(grupo, "pelo", "pela")} {nomeApartamento(p)}
             </Botao>
           ))}
         </section>

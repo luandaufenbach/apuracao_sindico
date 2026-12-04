@@ -6,6 +6,7 @@ import { exigirUsuarioPagina } from "@/lib/auth";
 import { listarApartamentos } from "@/lib/cadastro";
 import { buscarEleicao } from "@/lib/eleicoes";
 import { idBanco } from "@/lib/erros";
+import { deduzirVocabulario, quantidade } from "@/lib/vocabulario";
 
 import estilos from "../../admin.module.css";
 import { Cabecalho, LinkBotao, SeloStatus } from "../../pecas";
@@ -22,12 +23,12 @@ export default async function Eleicao({
   const id = idBanco.safeParse(Number((await params).id));
   const el = id.success ? await buscarEleicao(id.data) : null;
   if (!el) notFound();
-  const apartamentos = (await listarApartamentos(el.empreendimentoId)).map(
-    (a) => ({
-      id: a.id,
-      nome: `${a.bloco}, ${a.rotulo}`,
-    }),
-  );
+  const lista = await listarApartamentos(el.empreendimentoId);
+  const { unidade } = deduzirVocabulario(lista);
+  const apartamentos = lista.map((a) => ({
+    id: a.id,
+    nome: `${a.bloco}, ${a.rotulo}`,
+  }));
 
   return (
     <main className={estilos.pagina}>
@@ -45,7 +46,7 @@ export default async function Eleicao({
             <Link href={`/admin/empreendimentos/${el.empreendimentoId}`}>
               {el.empreendimento}
             </Link>{" "}
-            · {el.apartamentos} apartamentos
+            · {quantidade(el.apartamentos, unidade)}
           </>
         }
         acoes={
@@ -87,6 +88,7 @@ export default async function Eleicao({
           status={el.status}
           candidatos={el.candidatos}
           apartamentos={apartamentos}
+          unidade={unidade}
         />
         <div className={estilos.pilha}>
           <Status

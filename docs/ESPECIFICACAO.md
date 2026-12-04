@@ -55,6 +55,18 @@ O link funciona de qualquer lugar enquanto a votação estiver aberta. Não há 
 
 Página pública, só com dados agregados. Mostra o QR code do link de voto, o título, os candidatos, "142 de 180 apartamentos votaram" e uma barra de progresso. O resultado por candidato só aparece depois que o operador clica em "Publicar resultado".
 
+## Vocabulário das telas
+
+O app serve para prédio, loteamento, condomínio de casas ou sala comercial. As telas chamam a unidade e o grupo pelo que os dados importados dizem (`src/lib/vocabulario.ts`):
+
+- Rótulos `Ap 101` e grupos `Bloco 01` viram apartamento e bloco; `Lote 12` e `Quadra A`, lote e quadra. Casa, sala, loja, torre, rua e ala também são reconhecidos, com a concordância certa ("esta casa", "nenhuma quadra").
+- O termo vale quando descreve mais da metade das unidades. Dados misturados ou sem tipo usam unidade e bloco.
+- Na grade, a célula mostra só o número (`LOTE Nº 12` vira `12`); o rótulo inteiro fica no nome acessível. Só apartamento quebra a grade por andar.
+- Mensagens do servidor, que não sabem o tipo do empreendimento, dizem "unidade".
+- O banco e o código continuam com `apartamento` e `bloco`; só o texto da tela muda.
+
+Neste documento, "apartamento" vale para qualquer tipo de unidade.
+
 ## Admin (`/admin`)
 
 - **Login** (`/admin/login`): e-mail e senha.

@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Botao } from "@/ui/botao";
 import { Icone } from "@/ui/icone";
 import { Selo } from "@/ui/selo";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import estilos from "../../../admin.module.css";
 import { hora, NOME_ORIGEM } from "../../../formato";
@@ -21,6 +22,7 @@ const sem = (texto: string) =>
  * apartamento mostra quando e por quem votou. O candidato não aparece aqui.
  */
 export function Documentos({ documentos }: { documentos: DocumentoGod[] }) {
+  const { unidade } = useVocabulario();
   const router = useRouter();
   const [atualizando, iniciar] = useTransition();
   const [filtro, setFiltro] = useState("");
@@ -57,8 +59,8 @@ export function Documentos({ documentos }: { documentos: DocumentoGod[] }) {
         </Botao>
       </div>
       <p className={estilos.texto}>
-        Documento mascarado, nome, apartamentos do cadastro e quantos já
-        votaram. Abra a linha para ver cada apartamento.
+        Documento mascarado, nome, {unidade.plural} do cadastro e quantos já
+        votaram. Abra a linha para ver cada {unidade.singular}.
       </p>
       <input
         className={`${estilos.controle} ${estilos.pequeno}`}

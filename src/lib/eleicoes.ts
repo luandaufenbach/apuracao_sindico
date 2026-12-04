@@ -225,7 +225,7 @@ export async function mudarStatus(
         .where(eq(apartamento.empreendimentoId, el.empreendimentoId));
       if (apartamentos === 0) {
         throw new EntradaInvalida(
-          "O empreendimento não tem apartamentos. Importe a planilha antes de abrir.",
+          "O empreendimento não tem unidades. Importe a planilha antes de abrir.",
         );
       }
     }
@@ -319,7 +319,7 @@ export async function salvarCandidato(
         );
       if (!apto) {
         throw new EntradaInvalida(
-          "Apartamento não encontrado neste empreendimento.",
+          "Unidade não encontrada neste empreendimento.",
         );
       }
     }

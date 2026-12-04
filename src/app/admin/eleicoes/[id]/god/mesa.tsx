@@ -5,10 +5,12 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { agrupar } from "@/lib/agrupar";
 import { validarDocumento } from "@/lib/documento";
+import { concordar, genero, maiuscula } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Dialogo } from "@/ui/dialogo";
 import { FotoCandidato } from "@/ui/foto-candidato";
 import { Icone } from "@/ui/icone";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import estilos from "../../../admin.module.css";
 import { chamarApi, ErroApi } from "../../../cliente";
@@ -24,9 +26,9 @@ import {
 
 type Filtro = "mesa" | "bloqueados" | "todos";
 const FILTROS: { valor: Filtro; rotulo: string }[] = [
-  { valor: "mesa", rotulo: "Só pela mesa" },
-  { valor: "bloqueados", rotulo: "Bloqueados" },
-  { valor: "todos", rotulo: "Todos sem voto" },
+  { valor: "mesa", rotulo: "só pela mesa" },
+  { valor: "bloqueados", rotulo: "bloqueados" },
+  { valor: "todos", rotulo: "todos sem voto" },
 ];
 const passa = (a: ApartamentoGod, f: Filtro) =>
   f === "todos" || (f === "mesa" ? a.soMesa : a.bloqueado);
@@ -56,6 +58,12 @@ export function Mesa({
 }) {
   const router = useRouter();
   const idCabine = useId();
+  const { unidade } = useVocabulario();
+  // Filtros e contagens concordam com a unidade: `Bloqueadas`, `Todas sem voto`.
+  const nomeFiltro = (rotulo: string) =>
+    maiuscula(rotulo.replace(/^S+/, (p) => concordar(unidade, p)));
+  const contarUnidades = (n: number) =>
+    contar(n, unidade.singular, unidade.plural);
   const cabine = useRef<HTMLDialogElement>(null);
   const [filtro, setFiltro] = useState<Filtro>("mesa");
   const [selecionados, setSelecionados] = useState<ReadonlySet<number>>(
@@ -81,7 +89,8 @@ export function Mesa({
   const docValido = validarDocumento(documento) !== null;
   const aberta = eleicao.status === "aberta";
   const problemas = [
-    escolhidos.length === 0 && "Selecione ao menos um apartamento.",
+    escolhidos.length === 0 &&
+      `Selecione ao menos ${genero(unidade, "um", "uma")} ${unidade.singular}.`,
     !nome.trim() && "Informe o nome de quem vota.",
     !docValido && "Informe um CPF ou CNPJ válido.",
     !motivo.trim() && "Informe o motivo.",
@@ -173,7 +182,7 @@ export function Mesa({
       <section className={estilos.cartao} aria-labelledby={`${idCabine}-aptos`}>
         <div className={estilos.cartaoCabeca}>
           <h2 id={`${idCabine}-aptos`} className={estilos.cartaoTitulo}>
-            Apartamentos sem voto
+            {maiuscula(unidade.plural)} sem voto
           </h2>
           <div className={proprio.segmentado} role="group" aria-label="Mostrar">
             {FILTROS.map((f) => (
@@ -183,7 +192,7 @@ export function Mesa({
                 aria-pressed={filtro === f.valor}
                 onClick={() => setFiltro(f.valor)}
               >
-                {f.rotulo}
+                {nomeFiltro(f.rotulo)}
                 <span>{livres.filter((a) => passa(a, f.valor)).length}</span>
               </button>
             ))}
@@ -192,10 +201,10 @@ export function Mesa({
         {visiveis.length === 0 ? (
           <p className={estilos.vazio}>
             {filtro === "mesa"
-              ? "Nenhum apartamento só pela mesa sem voto."
+              ? `${genero(unidade, "Nenhum", "Nenhuma")} ${unidade.singular} só pela mesa sem voto.`
               : filtro === "bloqueados"
-                ? "Nenhum apartamento bloqueado."
-                : "Todos os apartamentos já votaram."}
+                ? `${genero(unidade, "Nenhum", "Nenhuma")} ${unidade.singular} ${concordar(unidade, "bloqueado")}.`
+                : `${maiuscula(concordar(unidade, "todos"))} ${genero(unidade, "os", "as")} ${unidade.plural} já votaram.`}
           </p>
         ) : (
           <>
@@ -233,13 +242,15 @@ export function Mesa({
                         type="button"
                         className={proprio.apto}
                         aria-pressed={marcado}
-                        aria-label={`${nomeApto(a)}${a.bloqueado ? ", bloqueado" : ""}${a.soMesa ? ", só pela mesa" : ""}`}
+                        aria-label={`${nomeApto(a)}${a.bloqueado ? `, ${concordar(unidade, "bloqueado")}` : ""}${a.soMesa ? ", só pela mesa" : ""}`}
                         onClick={() => alternar(a.id)}
                       >
                         {marcado && (
                           <Icone nome="check" tamanho={12} traco={2} />
                         )}
-                        {rotuloCurto(a.rotulo)}
+                        <span className={proprio.aptoTexto}>
+                          {rotuloCurto(a.rotulo)}
+                        </span>
                         {a.bloqueado && !marcado && (
                           <Icone nome="lock" tamanho={12} traco={2} />
                         )}
@@ -263,9 +274,7 @@ export function Mesa({
           </Alerta>
         )}
         <div>
-          <p className={estilos.olho}>
-            {contar(escolhidos.length, "apartamento", "apartamentos")}
-          </p>
+          <p className={estilos.olho}>{contarUnidades(escolhidos.length)}</p>
           <p className={proprio.resumo}>
             {escolhidos.length === 0
               ? "Nenhum selecionado."
@@ -344,10 +353,8 @@ export function Mesa({
         <div className={proprio.cabineConteudo}>
           <p className={estilos.olho}>
             Voto pela mesa ·{" "}
-            {contar(
+            {contarUnidades(
               etapa === "feito" ? feitos.length : escolhidos.length,
-              "apartamento",
-              "apartamentos",
             )}
           </p>
           {etapa === "feito" ? (
@@ -365,7 +372,7 @@ export function Mesa({
               <ul className={proprio.comprovantes}>
                 {feitos.map((f) => (
                   <li key={f.apartamentoId}>
-                    <span>{f.rotulo}</span>
+                    <span>{nomeFiltro(f.rotulo)}</span>
                     <span className={proprio.codigo}>{f.comprovante}</span>
                     <span className={estilos.mono}>{hora(f.horario)}</span>
                   </li>
@@ -382,8 +389,9 @@ export function Mesa({
               </h2>
               {escolhidos.length === 0 ? (
                 <Alerta tom="aviso">
-                  Os apartamentos selecionados já votaram. Volte e confira a
-                  seleção.
+                  {maiuscula(genero(unidade, "os", "as"))} {unidade.plural}{" "}
+                  {concordar(unidade, "selecionados")} já votaram. Volte e
+                  confira a seleção.
                 </Alerta>
               ) : (
                 <p className={estilos.sub}>
@@ -440,7 +448,7 @@ export function Mesa({
           aoFechar={() => setEscolhido(null)}
           fixo={enviando}
           titulo={`Confirmar voto em ${escolhido.nome}?`}
-          descricao={`Pelos apartamentos ${listaEscolhidos}: um voto por apartamento.`}
+          descricao={`${genero(unidade, "Pelos", "Pelas")} ${unidade.plural} ${listaEscolhidos}: um voto por ${unidade.singular}.`}
           rodape={
             <>
               <Botao

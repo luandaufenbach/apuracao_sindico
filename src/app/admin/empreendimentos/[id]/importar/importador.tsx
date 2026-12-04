@@ -10,6 +10,13 @@ import type {
   Previa,
 } from "@/lib/importacao";
 import { letraColuna } from "@/lib/colunas";
+import {
+  concordar,
+  deduzirVocabulario,
+  genero,
+  maiuscula,
+  quantidade,
+} from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Selo } from "@/ui/selo";
 
@@ -24,7 +31,7 @@ type RespostaPrevia = { previa: Previa; comparacao: Comparacao };
 
 type Colunas = MapeamentoColunas["colunas"];
 const CAMPOS: { chave: keyof Colunas; rotulo: string; opcional: boolean }[] = [
-  { chave: "unidade", rotulo: "Unidade (Ap 101)", opcional: false },
+  { chave: "unidade", rotulo: "Unidade (Ap 101, Lote 12)", opcional: false },
   { chave: "comprador1", rotulo: "Comprador", opcional: false },
   { chave: "documento1", rotulo: "CPF ou CNPJ do comprador", opcional: false },
   { chave: "comprador2", rotulo: "Cônjuge", opcional: true },
@@ -41,6 +48,8 @@ export function Importador({ empreendimentoId }: { empreendimentoId: number }) {
   const [mapa, setMapa] = useState<MapeamentoColunas | null>(null);
   const [resposta, setResposta] = useState<RespostaPrevia | null>(null);
   const [gravado, setGravado] = useState<Comparacao | null>(null);
+  // Pela prévia: o que a planilha chama de lote e quadra, apartamento e bloco...
+  const { unidade } = deduzirVocabulario(resposta?.previa.apartamentos ?? []);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState<string | null>(null);
 
@@ -115,15 +124,16 @@ export function Importador({ empreendimentoId }: { empreendimentoId: number }) {
     return (
       <section className={estilos.cartao}>
         <Alerta tom="sucesso">
-          Importação gravada: {gravado.novos} apartamentos novos e{" "}
-          {gravado.atualizados} atualizados.
+          Importação gravada: {gravado.novos} {unidade.plural}{" "}
+          {concordar(unidade, "novos")} e {gravado.atualizados}{" "}
+          {concordar(unidade, "atualizados")}.
         </Alerta>
         <div className={estilos.acoes}>
           <Link
             href={`/admin/empreendimentos/${empreendimentoId}`}
             className={proprio.link}
           >
-            Ver os apartamentos
+            Ver {genero(unidade, "os", "as")} {unidade.plural}
           </Link>
         </div>
       </section>
@@ -161,7 +171,7 @@ export function Importador({ empreendimentoId }: { empreendimentoId: number }) {
         <p className={estilos.texto}>
           {modelo === "controle_vendas"
             ? "Uma aba por bloco ou quadra (Bloco 01, Quadra 01...), cabeçalho na linha 6, unidade na coluna A, comprador em E e F, cônjuge em H e I. As outras colunas nunca são importadas."
-            : "Escolha a linha do cabeçalho e as colunas de cada informação. O bloco vem de uma coluna ou do nome da aba."}
+            : "Escolha a linha do cabeçalho e as colunas de cada informação. O bloco ou a quadra vem de uma coluna ou do nome da aba."}
         </p>
         <div className={estilos.acoes}>
           {modelo === "manual" && !abas ? (
@@ -295,7 +305,7 @@ function Mapeamento({
             }
           />
         </Campo>
-        <Campo rotulo="Bloco">
+        <Campo rotulo="Bloco ou quadra">
           <select
             className={estilos.controle}
             value={mapa.colunas.bloco ?? ""}
@@ -377,12 +387,17 @@ function PreviaImportacao({
   aoConfirmar: () => void;
 }) {
   const { resumo } = previa;
+  const { unidade } = deduzirVocabulario(previa.apartamentos);
   const comAviso = previa.apartamentos.filter((a) => a.avisos.length > 0);
   return (
     <section className={estilos.cartao}>
       <h2 className={estilos.cartaoTitulo}>3. Prévia</h2>
       <div className={estilos.numeros}>
-        <Numero rotulo="Apartamentos" valor={resumo.apartamentos} destaque />
+        <Numero
+          rotulo={maiuscula(unidade.plural)}
+          valor={resumo.apartamentos}
+          destaque
+        />
         <Numero rotulo="Votam por CPF" valor={resumo.porCpf} />
         <Numero rotulo="Votam por CNPJ" valor={resumo.porCnpj} />
         <Numero rotulo="Só pela mesa" valor={resumo.soMesa} />
@@ -391,14 +406,14 @@ function PreviaImportacao({
         {comparacao.novos} novos e {comparacao.atualizados} já cadastrados
         (serão atualizados).{" "}
         {resumo.documentosEmVariosAptos > 0 &&
-          `${contar(resumo.documentosEmVariosAptos, "documento aparece", "documentos aparecem")} em mais de um apartamento, o que é normal. `}
+          `${contar(resumo.documentosEmVariosAptos, "documento aparece", "documentos aparecem")} em mais de ${genero(unidade, "um", "uma")} ${unidade.singular}, o que é normal. `}
         {previa.abasIgnoradas.length > 0 &&
           `Abas ignoradas: ${previa.abasIgnoradas.join(", ")}.`}
       </p>
       {comparacao.foraDaPlanilha.length > 0 && (
         <Alerta tom="aviso">
-          {comparacao.foraDaPlanilha.length} apartamentos do cadastro não estão
-          na planilha e ficam como estão:{" "}
+          {quantidade(comparacao.foraDaPlanilha.length, unidade)} do cadastro
+          não estão na planilha e ficam como estão:{" "}
           {comparacao.foraDaPlanilha
             .slice(0, 10)
             .map((a) => `${a.bloco}, ${a.rotulo}`)
@@ -429,7 +444,9 @@ function PreviaImportacao({
         </Grupo>
       )}
       {comAviso.length > 0 && (
-        <Grupo titulo={`Apartamentos com aviso (${comAviso.length})`}>
+        <Grupo
+          titulo={`${maiuscula(unidade.plural)} com aviso (${comAviso.length})`}
+        >
           {comAviso.map((a) => (
             <Item
               key={a.origem}
@@ -442,7 +459,10 @@ function PreviaImportacao({
       )}
 
       <details className={proprio.todos}>
-        <summary>Ver os {previa.apartamentos.length} apartamentos</summary>
+        <summary>
+          Ver {genero(unidade, "os", "as")}{" "}
+          {quantidade(previa.apartamentos.length, unidade)}
+        </summary>
         <div className={estilos.lista}>
           {previa.apartamentos.map((a) => (
             <div key={a.origem} className={estilos.linha}>

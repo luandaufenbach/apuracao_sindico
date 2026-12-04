@@ -5,6 +5,13 @@ import { useState } from "react";
 
 import { agrupar } from "@/lib/agrupar";
 import type { DadosPainel } from "@/lib/painel";
+import {
+  concordar,
+  deduzirVocabulario,
+  genero,
+  maiuscula,
+  type Termo,
+} from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Dialogo } from "@/ui/dialogo";
 import { Icone } from "@/ui/icone";
@@ -32,12 +39,15 @@ const INTERVALO = 2000;
 type Situacao = "votou" | "bloqueado" | "mesa" | "falta";
 const situacao = (a: Apto): Situacao =>
   a.votouEm ? "votou" : a.bloqueado ? "bloqueado" : a.soMesa ? "mesa" : "falta";
-const NOME_SITUACAO: Record<Situacao, string> = {
-  votou: "Votou",
-  bloqueado: "Bloqueado",
-  mesa: "Só pela mesa",
-  falta: "Falta votar",
-};
+const SITUACOES: Situacao[] = ["votou", "bloqueado", "mesa", "falta"];
+/** `Bloqueado` ou `Bloqueada`, conforme a unidade. */
+const nomeSituacao = (s: Situacao, unidade: Termo) =>
+  ({
+    votou: "Votou",
+    bloqueado: maiuscula(concordar(unidade, "bloqueado")),
+    mesa: "Só pela mesa",
+    falta: "Falta votar",
+  })[s];
 
 export function Painel({ inicial }: { inicial: Dados }) {
   const [dados, setDados] = useState(inicial);
@@ -57,6 +67,7 @@ export function Painel({ inicial }: { inicial: Dados }) {
   useConsultaPeriodica(atualizar, INTERVALO);
 
   const { eleicao, contadores } = dados;
+  const { unidade } = deduzirVocabulario(dados.apartamentos);
   const blocos = agrupar(dados.apartamentos, (a) => a.bloco);
   const bloqueados = dados.apartamentos.filter(
     (a) => a.bloqueado && !a.votouEm,
@@ -126,7 +137,9 @@ export function Painel({ inicial }: { inicial: Dados }) {
             <span className={estilos.numeroValor}>{contadores.faltam}</span>
           </div>
           <div className={estilos.numero}>
-            <span className={estilos.olho}>Bloqueados</span>
+            <span className={estilos.olho}>
+              {maiuscula(concordar(unidade, "bloqueados"))}
+            </span>
             <span
               className={`${estilos.numeroValor} ${contadores.bloqueados > 0 ? proprio.alarme : ""}`}
             >
@@ -144,7 +157,7 @@ export function Painel({ inicial }: { inicial: Dados }) {
           aria-valuenow={porcento}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Apartamentos que votaram"
+          aria-label={`${maiuscula(unidade.plural)} que votaram`}
         >
           <span style={{ width: `${porcento}%` }} />
         </div>
@@ -152,12 +165,14 @@ export function Painel({ inicial }: { inicial: Dados }) {
         <div className={estilos.duas}>
           <section className={estilos.cartao}>
             <div className={estilos.cartaoCabeca}>
-              <h2 className={estilos.cartaoTitulo}>Apartamentos</h2>
+              <h2 className={estilos.cartaoTitulo}>
+                {maiuscula(unidade.plural)}
+              </h2>
               <ul className={proprio.legenda}>
-                {(Object.keys(NOME_SITUACAO) as Situacao[]).map((s) => (
+                {SITUACOES.map((s) => (
                   <li key={s}>
                     <span className={`${proprio.amostra} ${proprio[s]}`} />
-                    {NOME_SITUACAO[s]}
+                    {nomeSituacao(s, unidade)}
                   </li>
                 ))}
               </ul>
@@ -179,10 +194,12 @@ export function Painel({ inicial }: { inicial: Dados }) {
                         type="button"
                         className={`${proprio.apto} ${proprio[s]}`}
                         onClick={() => setAberto(a.id)}
-                        aria-label={`${a.bloco}, ${a.rotulo}: ${NOME_SITUACAO[s]}`}
-                        title={`${a.rotulo}: ${NOME_SITUACAO[s]}`}
+                        aria-label={`${a.bloco}, ${a.rotulo}: ${nomeSituacao(s, unidade)}`}
+                        title={`${a.rotulo}: ${nomeSituacao(s, unidade)}`}
                       >
-                        {curto(a.rotulo)}
+                        <span className={proprio.aptoTexto}>
+                          {curto(a.rotulo)}
+                        </span>
                         {s === "votou" && (
                           <Icone nome="check" tamanho={12} traco={2} />
                         )}
@@ -200,10 +217,14 @@ export function Painel({ inicial }: { inicial: Dados }) {
           <div className={estilos.pilha}>
             <section className={estilos.cartao}>
               <h2 className={estilos.cartaoTitulo}>
-                Bloqueados ({bloqueados.length})
+                {maiuscula(concordar(unidade, "bloqueados"))} (
+                {bloqueados.length})
               </h2>
               {bloqueados.length === 0 ? (
-                <p className={estilos.texto}>Nenhum apartamento bloqueado.</p>
+                <p className={estilos.texto}>
+                  {genero(unidade, "Nenhum", "Nenhuma")} {unidade.singular}{" "}
+                  {genero(unidade, "bloqueado", "bloqueada")}.
+                </p>
               ) : (
                 <div className={estilos.lista}>
                   {bloqueados.map((a) => (
@@ -267,7 +288,7 @@ export function Painel({ inicial }: { inicial: Dados }) {
           aberto
           aoFechar={() => setAberto(null)}
           titulo={`${selecionado.bloco}, ${selecionado.rotulo}`}
-          descricao={NOME_SITUACAO[situacao(selecionado)]}
+          descricao={nomeSituacao(situacao(selecionado), unidade)}
           rodape={
             selecionado.bloqueado && !selecionado.votouEm ? (
               <Desbloquear

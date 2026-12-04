@@ -10,10 +10,12 @@ import {
   mensagemDe,
   type RespostaVotar,
 } from "@/lib/api-publica";
+import { genero } from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Dialogo } from "@/ui/dialogo";
 import { FotoCandidato } from "@/ui/foto-candidato";
 import { Icone } from "@/ui/icone";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import type { Recusa } from "./documento";
 import e from "./eleitor.module.css";
@@ -85,10 +87,12 @@ export function Candidatos({
   }
 
   const nome = nomeApartamento(apartamento);
+  const { unidade, grupo } = useVocabulario();
   return (
     <>
       <Cabeca olho={nome} titulo="Escolha o candidato">
-        Toque no card de quem vai receber o voto do apartamento.
+        Toque no card de quem vai receber o voto {genero(unidade, "do", "da")}{" "}
+        {unidade.singular}.
       </Cabeca>
       <div className={e.candidatos}>
         {candidatos.map((c) => (
@@ -125,7 +129,7 @@ export function Candidatos({
         fixo={enviando}
         titulo={
           escolhido
-            ? `Confirmar voto em ${escolhido.nome} pelo ${nome}?`
+            ? `Confirmar voto em ${escolhido.nome} ${genero(grupo, "pelo", "pela")} ${nome}?`
             : "Confirmar voto"
         }
         descricao="Depois de confirmar, o voto não pode ser mudado."

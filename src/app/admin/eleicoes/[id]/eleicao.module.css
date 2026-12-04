@@ -85,6 +85,16 @@
   color: var(--text-secondary);
   cursor: pointer;
 }
+@media (pointer: coarse) {
+  .link a {
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+  .copiar {
+    width: var(--hit-min);
+    height: var(--hit-min);
+  }
+}
 .copiar:hover {
   background: var(--action-ghost-hover);
   color: var(--text-primary);

@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { exigirUsuarioPagina } from "@/lib/auth";
 import { listarEmpreendimentos } from "@/lib/cadastro";
+import { quantidade } from "@/lib/vocabulario";
+import { vocabularioDoEmpreendimento } from "@/lib/vocabulario-banco";
 
 import estilos from "../admin.module.css";
 import { Cabecalho } from "../pecas";
@@ -12,13 +14,18 @@ export const metadata: Metadata = { title: "Empreendimentos" };
 
 export default async function Empreendimentos() {
   await exigirUsuarioPagina();
-  const lista = await listarEmpreendimentos();
+  const lista = await Promise.all(
+    (await listarEmpreendimentos()).map(async (e) => ({
+      ...e,
+      vocabulario: await vocabularioDoEmpreendimento(e.id),
+    })),
+  );
   return (
     <main className={estilos.pagina}>
       <Cabecalho
         olho="Cadastro"
         titulo="Empreendimentos"
-        sub="Apartamentos e compradores de cada empreendimento, importados da planilha ou digitados."
+        sub="Unidades e compradores de cada empreendimento, importados da planilha ou digitados."
       />
       <div className={estilos.duas}>
         <section className={estilos.cartao}>
@@ -36,7 +43,7 @@ export default async function Empreendimentos() {
                       {e.nome}
                     </Link>
                     <span className={estilos.linhaMeta}>
-                      {e.apartamentos} apartamentos
+                      {quantidade(e.apartamentos, e.vocabulario.unidade)}
                     </span>
                   </div>
                 </div>

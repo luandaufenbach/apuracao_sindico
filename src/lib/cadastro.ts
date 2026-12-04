@@ -306,11 +306,11 @@ const texto = (max: number, mensagem: string) =>
   z.string().trim().min(1, mensagem).max(max);
 
 const entradaApartamento = z.object({
-  bloco: texto(50, "Informe o bloco."),
+  bloco: texto(50, "Informe o bloco ou a quadra."),
   numero: z
     .string()
     .trim()
-    .regex(/^\d{1,6}$/, "O número do apartamento só tem dígitos."),
+    .regex(/^\d{1,6}$/, "O número da unidade só tem dígitos."),
   rotulo: texto(50, "Informe o rótulo (ex.: Ap 101)."),
   compradores: z
     .array(
@@ -387,7 +387,7 @@ export async function salvarApartamento(
           )
           .returning({ id: apartamento.id });
         if (feito.length === 0) {
-          throw new EntradaInvalida("Apartamento não encontrado.");
+          throw new EntradaInvalida("Unidade não encontrada.");
         }
         id = apartamentoId;
       }
@@ -399,7 +399,7 @@ export async function salvarApartamento(
       const idsAtuais = new Set(atuais.map((c) => c.id));
       for (const c of compradores) {
         if (c.id !== undefined && !idsAtuais.has(c.id)) {
-          throw new EntradaInvalida("Comprador não é deste apartamento.");
+          throw new EntradaInvalida("Comprador não é desta unidade.");
         }
       }
       const mantidos = new Set(compradores.map((c) => c.id));
@@ -440,7 +440,7 @@ export async function salvarApartamento(
   } catch (erro) {
     if (violacaoUnica(erro)) {
       throw new EntradaInvalida(
-        `Já existe o ${a.bloco}, apartamento ${a.numero}, neste empreendimento.`,
+        `Já existe a unidade ${a.numero} em ${a.bloco} neste empreendimento.`,
       );
     }
     throw erro;
@@ -469,7 +469,7 @@ export async function removerApartamento(entrada: {
         ),
       )
       .for("update");
-    if (!apto) throw new EntradaInvalida("Apartamento não encontrado.");
+    if (!apto) throw new EntradaInvalida("Unidade não encontrada.");
     const [usos] = await tx
       .select({
         votos:
@@ -489,7 +489,7 @@ export async function removerApartamento(entrada: {
       .where(eq(apartamento.id, apartamentoId));
     if (usos.votos + usos.candidatos + usos.situacoes > 0) {
       throw new EntradaInvalida(
-        "Este apartamento já tem voto, candidato ou tentativa numa eleição e não pode sair.",
+        "Esta unidade já tem voto, candidato ou tentativa numa eleição e não pode sair.",
       );
     }
     await tx

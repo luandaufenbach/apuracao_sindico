@@ -175,7 +175,7 @@ export function Usuarios({
               </div>
               <Campo
                 rotulo="Papel"
-                dica="O god vê em quem cada apartamento votou e pode anular votos."
+                dica="O god vê em quem cada unidade votou e pode anular votos."
               >
                 <select
                   className={estilos.controle}

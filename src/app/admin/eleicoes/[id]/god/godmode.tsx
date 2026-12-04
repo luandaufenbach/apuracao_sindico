@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { deduzirVocabulario } from "@/lib/vocabulario";
 import { Abas, idAba, idPainel } from "@/ui/abas";
+import { ProvedorVocabulario } from "@/ui/vocabulario";
 
 import estilos from "../../../admin.module.css";
 import { Cabecalho, LinkBotao, SeloStatus } from "../../../pecas";
@@ -68,82 +70,86 @@ export function Godmode({
   );
 
   return (
-    <main className={estilos.pagina}>
-      <Cabecalho
-        olho={
-          <>
-            <Link href="/admin/eleicoes">Eleições</Link>
-            <span>/</span>
-            <Link href={`/admin/eleicoes/${eleicao.id}`}>{eleicao.titulo}</Link>
-            <span>/</span>
-            <SeloStatus status={eleicao.status} />
-          </>
-        }
-        titulo="Godmode"
-        sub={`${eleicao.empreendimento}. Toda ação pede motivo, que fica no log de auditoria.`}
-        acoes={
-          <>
-            <LinkBotao
-              href={`/admin/eleicoes/${eleicao.id}/painel`}
-              icone="layout-grid"
-            >
-              Painel ao vivo
-            </LinkBotao>
-            <LinkBotao
-              href={`/admin/eleicoes/${eleicao.id}/relatorio`}
-              icone="file-text"
-            >
-              Relatório
-            </LinkBotao>
-          </>
-        }
-      />
-      <div className={estilos.pilha}>
-        <Abas
-          itens={itens}
-          valor={aba}
-          aoMudar={mudar}
-          rotulo="Ações do godmode"
-          prefixo="god"
+    <ProvedorVocabulario value={deduzirVocabulario(apartamentos)}>
+      <main className={estilos.pagina}>
+        <Cabecalho
+          olho={
+            <>
+              <Link href="/admin/eleicoes">Eleições</Link>
+              <span>/</span>
+              <Link href={`/admin/eleicoes/${eleicao.id}`}>
+                {eleicao.titulo}
+              </Link>
+              <span>/</span>
+              <SeloStatus status={eleicao.status} />
+            </>
+          }
+          titulo="Godmode"
+          sub={`${eleicao.empreendimento}. Toda ação pede motivo, que fica no log de auditoria.`}
+          acoes={
+            <>
+              <LinkBotao
+                href={`/admin/eleicoes/${eleicao.id}/painel`}
+                icone="layout-grid"
+              >
+                Painel ao vivo
+              </LinkBotao>
+              <LinkBotao
+                href={`/admin/eleicoes/${eleicao.id}/relatorio`}
+                icone="file-text"
+              >
+                Relatório
+              </LinkBotao>
+            </>
+          }
         />
-        {/* Todo painel existe para o aria-controls das abas; o conteúdo só
+        <div className={estilos.pilha}>
+          <Abas
+            itens={itens}
+            valor={aba}
+            aoMudar={mudar}
+            rotulo="Ações do godmode"
+            prefixo="god"
+          />
+          {/* Todo painel existe para o aria-controls das abas; o conteúdo só
             monta na primeira vez que a aba abre. */}
-        {ABAS.map(({ valor }) => (
-          <section
-            key={valor}
-            role="tabpanel"
-            id={idPainel("god", valor)}
-            aria-labelledby={idAba("god", valor)}
-            hidden={aba !== valor}
-          >
-            {abertas.has(valor) && (
-              <>
-                {valor === "mesa" && (
-                  <Mesa
-                    eleicao={eleicao}
-                    candidatos={candidatos}
-                    apartamentos={apartamentos}
-                  />
-                )}
-                {valor === "buscar" && (
-                  <Buscar eleicao={eleicao} apartamentos={apartamentos} />
-                )}
-                {valor === "documentos" && (
-                  <Documentos documentos={documentos} />
-                )}
-                {valor === "votacao" && <Votacao eleicao={eleicao} />}
-                {valor === "auditoria" && (
-                  <Auditoria
-                    eleicaoId={eleicao.id}
-                    inicial={auditoria}
-                    usuarios={usuarios}
-                  />
-                )}
-              </>
-            )}
-          </section>
-        ))}
-      </div>
-    </main>
+          {ABAS.map(({ valor }) => (
+            <section
+              key={valor}
+              role="tabpanel"
+              id={idPainel("god", valor)}
+              aria-labelledby={idAba("god", valor)}
+              hidden={aba !== valor}
+            >
+              {abertas.has(valor) && (
+                <>
+                  {valor === "mesa" && (
+                    <Mesa
+                      eleicao={eleicao}
+                      candidatos={candidatos}
+                      apartamentos={apartamentos}
+                    />
+                  )}
+                  {valor === "buscar" && (
+                    <Buscar eleicao={eleicao} apartamentos={apartamentos} />
+                  )}
+                  {valor === "documentos" && (
+                    <Documentos documentos={documentos} />
+                  )}
+                  {valor === "votacao" && <Votacao eleicao={eleicao} />}
+                  {valor === "auditoria" && (
+                    <Auditoria
+                      eleicaoId={eleicao.id}
+                      inicial={auditoria}
+                      usuarios={usuarios}
+                    />
+                  )}
+                </>
+              )}
+            </section>
+          ))}
+        </div>
+      </main>
+    </ProvedorVocabulario>
   );
 }

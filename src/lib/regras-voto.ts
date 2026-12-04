@@ -87,9 +87,7 @@ async function exigirApartamentos(
       ),
     );
   if (achados.length !== new Set(apartamentoIds).size) {
-    throw new EntradaInvalida(
-      "Apartamento não encontrado neste empreendimento.",
-    );
+    throw new EntradaInvalida("Unidade não encontrada neste empreendimento.");
   }
 }
 
@@ -214,7 +212,7 @@ export async function verificarDocumento(
   if (!apto) throw new EntradaInvalida("Eleição não encontrada.");
   if (apto.status !== "aberta") return { ok: false, erro: "eleicao_fechada" };
   if (!apto.apartamentoId) {
-    throw new EntradaInvalida("Apartamento não encontrado nesta eleição.");
+    throw new EntradaInvalida("Unidade não encontrada nesta eleição.");
   }
   const el: EleicaoBase = {
     id: eleicaoId,
@@ -435,7 +433,7 @@ export async function votar(
         ),
       );
     if (!c?.documento) {
-      throw new EntradaInvalida("Comprador não encontrado neste apartamento.");
+      throw new EntradaInvalida("Comprador não encontrado nesta unidade.");
     }
     if (c.bloqueado) return { erro: "bloqueado" as const };
     await exigirCandidato(tx, el.id, e.candidatoId);
@@ -490,7 +488,7 @@ const entradaMesa = z.object({
     .array(id)
     .min(1)
     .max(500)
-    .refine((ids) => new Set(ids).size === ids.length, "Apartamento repetido."),
+    .refine((ids) => new Set(ids).size === ids.length, "Unidade repetida."),
   candidatoId: id,
   nome: z.string().trim().min(1, "Informe o nome de quem vota.").max(200),
   documento: documentoDigitado,
@@ -687,7 +685,7 @@ export async function moverVoto(
       if (v.status !== "valido")
         return { ok: false, erro: "ja_anulado" } as const;
       if (v.apartamentoId === e.apartamentoDestinoId) {
-        throw new EntradaInvalida("O voto já é desse apartamento.");
+        throw new EntradaInvalida("O voto já é dessa unidade.");
       }
       const el = await buscarEleicao(tx, v.eleicaoId);
       await exigirApartamentos(tx, el, [e.apartamentoDestinoId]);

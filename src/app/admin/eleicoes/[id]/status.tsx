@@ -107,7 +107,7 @@ export function Status({
     (candidatos === 0
       ? "Cadastre ao menos um candidato para abrir."
       : apartamentos === 0
-        ? "Importe os apartamentos do empreendimento para abrir."
+        ? "Importe as unidades do empreendimento para abrir."
         : null);
 
   return (

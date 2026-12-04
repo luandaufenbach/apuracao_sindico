@@ -5,6 +5,15 @@ import { type FormEvent, useDeferredValue, useState } from "react";
 
 import { agrupar } from "@/lib/agrupar";
 import type { ApartamentoCadastro } from "@/lib/cadastro";
+import {
+  concordar,
+  deduzirVocabulario,
+  genero,
+  maiuscula,
+  quantidade,
+  rotuloPadrao,
+  type Vocabulario,
+} from "@/lib/vocabulario";
 import { Botao } from "@/ui/botao";
 import { Dialogo } from "@/ui/dialogo";
 import { Icone } from "@/ui/icone";
@@ -42,6 +51,8 @@ export function Apartamentos({
   const [busca, setBusca] = useState("");
   const termo = useDeferredValue(busca.trim().toLowerCase());
   const [edicao, setEdicao] = useState<Edicao | null>(null);
+  const vocabulario = deduzirVocabulario(apartamentos);
+  const { unidade } = vocabulario;
 
   const filtrados = termo
     ? apartamentos.filter((a) =>
@@ -61,7 +72,7 @@ export function Apartamentos({
   return (
     <section className={estilos.cartao}>
       <div className={estilos.cartaoCabeca}>
-        <h2 className={estilos.cartaoTitulo}>Apartamentos</h2>
+        <h2 className={estilos.cartaoTitulo}>{maiuscula(unidade.plural)}</h2>
         <Botao
           variante="contorno"
           tamanho="p"
@@ -70,7 +81,7 @@ export function Apartamentos({
             setEdicao(novaEdicao(apartamentos.at(-1)?.bloco ?? "Bloco 01"))
           }
         >
-          Novo apartamento
+          {concordar(unidade, "Novo")} {unidade.singular}
         </Botao>
       </div>
       {apartamentos.length > 0 && (
@@ -79,17 +90,18 @@ export function Apartamentos({
           <input
             className={`${estilos.controle} ${proprio.buscaCampo}`}
             type="search"
-            placeholder="Buscar por apartamento, nome ou documento"
+            placeholder={`Buscar por ${unidade.singular}, nome ou documento`}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            aria-label="Buscar apartamento"
+            aria-label={`Buscar ${unidade.singular}`}
           />
         </label>
       )}
 
       {apartamentos.length === 0 && (
         <p className={estilos.vazio}>
-          Sem apartamentos. Importe a planilha ou cadastre um por um.
+          Sem {unidade.plural}. Importe a planilha ou cadastre{" "}
+          {genero(unidade, "um por um", "uma por uma")}.
         </p>
       )}
       {apartamentos.length > 0 && filtrados.length === 0 && (
@@ -99,7 +111,7 @@ export function Apartamentos({
       {[...blocos].map(([bloco, aptos]) => (
         <div key={bloco} className={proprio.bloco}>
           <h3 className={proprio.blocoTitulo}>
-            {bloco} <span>{aptos.length} aptos</span>
+            {bloco} <span>{quantidade(aptos.length, unidade)}</span>
           </h3>
           <div className={estilos.lista}>
             {aptos.map((a) => {
@@ -151,6 +163,7 @@ export function Apartamentos({
 
       {edicao && (
         <EditarApartamento
+          vocabulario={vocabulario}
           key={edicao.id ?? "novo"}
           empreendimentoId={empreendimentoId}
           inicial={edicao}
@@ -164,10 +177,12 @@ export function Apartamentos({
 function EditarApartamento({
   empreendimentoId,
   inicial,
+  vocabulario: { unidade, grupo },
   aoFechar,
 }: {
   empreendimentoId: number;
   inicial: Edicao;
+  vocabulario: Vocabulario;
   aoFechar: () => void;
 }) {
   const router = useRouter();
@@ -198,7 +213,7 @@ function EditarApartamento({
           corpo: {
             bloco: a.bloco,
             numero: a.numero,
-            rotulo: a.rotulo || `Ap ${a.numero}`,
+            rotulo: a.rotulo || rotuloPadrao(unidade, a.numero),
             compradores: a.compradores,
           },
         });
@@ -219,7 +234,9 @@ function EditarApartamento({
       aoFechar={aoFechar}
       fixo={enviando !== null}
       titulo={
-        a.id ? `Editar ${inicial.bloco}, ${inicial.rotulo}` : "Novo apartamento"
+        a.id
+          ? `Editar ${inicial.bloco}, ${inicial.rotulo}`
+          : `${concordar(unidade, "Novo")} ${unidade.singular}`
       }
       descricao="Documento em branco: o comprador só vota pela mesa."
     >
@@ -232,7 +249,7 @@ function EditarApartamento({
         }}
       >
         <div className={estilos.grade3}>
-          <Campo rotulo="Bloco">
+          <Campo rotulo={maiuscula(grupo.singular)}>
             <input
               className={estilos.controle}
               value={a.bloco}
@@ -257,7 +274,7 @@ function EditarApartamento({
               className={estilos.controle}
               value={a.rotulo}
               onChange={(e) => setA({ ...a, rotulo: e.target.value })}
-              placeholder={a.numero ? `Ap ${a.numero}` : "Ap 101"}
+              placeholder={rotuloPadrao(unidade, a.numero || "101")}
               maxLength={50}
             />
           </Campo>
@@ -321,7 +338,7 @@ function EditarApartamento({
         {confirmarRemocao && (
           <Alerta tom="aviso">
             Remover {inicial.bloco}, {inicial.rotulo} e os compradores? Só dá
-            para remover apartamento sem voto, candidato ou tentativa.
+            para remover {unidade.singular} sem voto, candidato ou tentativa.
           </Alerta>
         )}
       </form>

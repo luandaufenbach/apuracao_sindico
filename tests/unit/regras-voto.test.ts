@@ -648,6 +648,6 @@ describe("ids fora do INT do PostgreSQL", () => {
         apartamentoId: 2_147_483_647,
         usuarioId: c.operadorId,
       }),
-    ).rejects.toThrow("Apartamento não encontrado neste empreendimento.");
+    ).rejects.toThrow("Unidade não encontrada neste empreendimento.");
   });
 });

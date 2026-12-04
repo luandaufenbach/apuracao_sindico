@@ -69,8 +69,7 @@ export const contar = (n: number, um: string, varios: string) =>
 
 export const NOME_ORIGEM = { documento: "Documento", mesa: "Mesa" } as const;
 
-/** `Ap 502 PCD` vira `502 PCD`, para caber na grade de apartamentos. */
-export const rotuloCurto = (rotulo: string) => rotulo.replace(/^ap\.?\s*/i, "");
+export { rotuloCurto } from "@/lib/vocabulario";
 
 /** Datas viram texto no JSON. */
 export type Json<T> = T extends Date
@@ -102,10 +101,10 @@ export const NOME_ACAO: Record<string, string> = {
   "candidato.criar": "Candidato criado",
   "candidato.editar": "Candidato editado",
   "candidato.remover": "Candidato removido",
-  "apto.criar": "Apartamento criado",
-  "apto.editar": "Apartamento editado",
-  "apto.remover": "Apartamento removido",
-  "apto.desbloquear": "Apartamento desbloqueado",
+  "apto.criar": "Unidade criada",
+  "apto.editar": "Unidade editada",
+  "apto.remover": "Unidade removida",
+  "apto.desbloquear": "Unidade desbloqueada",
   "documento.falha": "Documento não conferiu",
   "empreendimento.criar": "Empreendimento criado",
   "empreendimento.excluir": "Empreendimento excluído",

@@ -537,7 +537,7 @@ export async function descreverAcoes(
   const rotulos = await rotulosDosApartamentos(ids);
   const apto = (v: unknown) => {
     const n = numero(v);
-    return n === null ? null : (rotulos.get(n) ?? `apartamento ${n}`);
+    return n === null ? null : (rotulos.get(n) ?? `unidade ${n}`);
   };
   return new Map(linhas.map((l) => [l.id, descrever(l, apto)]));
 }

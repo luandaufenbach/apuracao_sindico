@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 
 import type { Apartamento } from "@/lib/api-publica";
+import { concordar, genero, maiuscula, rotuloCurto } from "@/lib/vocabulario";
+import { useVocabulario } from "@/ui/vocabulario";
 
 import e from "./eleitor.module.css";
 import { Cabeca } from "./pecas";
@@ -36,11 +38,14 @@ export function Grade({
   aoEscolher: (apartamento: Apartamento) => void;
 }) {
   const doBloco = apartamentos.filter((a) => a.bloco === bloco);
+  const { unidade, grupo } = useVocabulario();
+  // Só prédio tem andar: lote, casa e sala ficam numa sequência só.
+  const porAndares = unidade.singular === "apartamento";
   // Uma coluna por apartamento do andar (de 3 a 5), para a grade lembrar a
   // fachada: cada andar começa numa linha nova.
   const porAndar = new Map<string, number>();
   for (const a of doBloco) {
-    const andar = andarDe(a.rotulo);
+    const andar = porAndares ? andarDe(a.rotulo) : "";
     porAndar.set(andar, (porAndar.get(andar) ?? 0) + 1);
   }
   const colunas = Math.min(5, Math.max(3, ...porAndar.values()));
@@ -48,10 +53,13 @@ export function Grade({
 
   return (
     <>
-      <Cabeca olho={bloco} titulo="Escolha o apartamento">
+      <Cabeca
+        olho={bloco}
+        titulo={`Escolha ${genero(unidade, "o", "a")} ${unidade.singular}`}
+      >
         {faltam === 0
-          ? "Todos os apartamentos deste bloco já votaram."
-          : "Toque no seu apartamento."}
+          ? `${maiuscula(concordar(unidade, "todos"))} ${genero(unidade, "os", "as")} ${unidade.plural} ${genero(grupo, "deste", "desta")} ${grupo.singular} já votaram.`
+          : `Toque ${genero(unidade, "no seu", "na sua")} ${unidade.singular}.`}
       </Cabeca>
       <div
         className={e.grade}
@@ -60,7 +68,9 @@ export function Grade({
         {doBloco.map((a, i) => {
           const situacao = situacaoDe(a);
           const novoAndar =
-            i > 0 && andarDe(a.rotulo) !== andarDe(doBloco[i - 1].rotulo);
+            porAndares &&
+            i > 0 &&
+            andarDe(a.rotulo) !== andarDe(doBloco[i - 1].rotulo);
           return (
             <button
               key={a.id}
@@ -72,7 +82,7 @@ export function Grade({
                 situacao ? `${a.rotulo}: ${situacao.texto}` : a.rotulo
               }
             >
-              <span>{a.rotulo}</span>
+              <span>{rotuloCurto(a.rotulo)}</span>
               {situacao && (
                 <span className={`${e.aptoSituacao} ${situacao.classe}`}>
                   {situacao.texto}

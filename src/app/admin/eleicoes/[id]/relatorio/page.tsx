@@ -6,6 +6,8 @@ import { agrupar } from "@/lib/agrupar";
 import { exigirUsuarioPagina } from "@/lib/auth";
 import { idBanco } from "@/lib/erros";
 import { dadosRelatorio } from "@/lib/painel";
+import { maiuscula, rotuloCurto } from "@/lib/vocabulario";
+import { vocabularioDoEmpreendimento } from "@/lib/vocabulario-banco";
 
 import { contar, dataHora, horaMinuto, NOME_STATUS } from "../../../formato";
 import { Imprimir } from "./imprimir";
@@ -21,6 +23,7 @@ export default async function Relatorio({
   const r = id.success ? await dadosRelatorio(id.data) : null;
   if (!r) notFound();
   const { eleicao: el } = r;
+  const { unidade } = await vocabularioDoEmpreendimento(el.empreendimentoId);
   const participacao =
     r.totalApartamentos === 0
       ? 0
@@ -65,11 +68,11 @@ export default async function Relatorio({
             <dd>{el.encerradaEm ? dataHora(el.encerradaEm) : "—"}</dd>
           </div>
           <div>
-            <dt>Total de apartamentos</dt>
+            <dt>Total de {unidade.plural}</dt>
             <dd>{r.totalApartamentos}</dd>
           </div>
           <div>
-            <dt>Apartamentos que votaram</dt>
+            <dt>{maiuscula(unidade.plural)} que votaram</dt>
             <dd>
               {r.votaram.length} ({participacao.toLocaleString("pt-BR")}%)
             </dd>
@@ -115,7 +118,7 @@ export default async function Relatorio({
 
         <section className={estilos.secao}>
           <h2 className={estilos.secaoTitulo}>
-            Apartamentos que votaram ({r.votaram.length} de{" "}
+            {maiuscula(unidade.plural)} que votaram ({r.votaram.length} de{" "}
             {r.totalApartamentos})
           </h2>
           {r.votaram.length === 0 ? (
@@ -135,7 +138,7 @@ export default async function Relatorio({
                   <ul className={estilos.votaram}>
                     {doBloco.map((v) => (
                       <li key={v.rotulo}>
-                        <span>{v.rotulo}</span>
+                        <span>{rotuloCurto(v.rotulo)}</span>
                         <span className={estilos.mono}>
                           {horaMinuto(v.horario)}
                         </span>

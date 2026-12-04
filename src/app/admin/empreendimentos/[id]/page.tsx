@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { exigirUsuarioPagina } from "@/lib/auth";
 import { buscarEmpreendimento } from "@/lib/cadastro";
 import { idBanco } from "@/lib/erros";
+import { deduzirVocabulario, quantidade } from "@/lib/vocabulario";
 
 import estilos from "../../admin.module.css";
 import { Cabecalho, LinkBotao, SeloStatus } from "../../pecas";
@@ -35,7 +36,7 @@ export default async function Empreendimento({
           </>
         }
         titulo={emp.nome}
-        sub={`${emp.apartamentos.length} apartamentos, ${soMesa} só pela mesa.`}
+        sub={`${quantidade(emp.apartamentos.length, deduzirVocabulario(emp.apartamentos).unidade)}, ${soMesa} só pela mesa.`}
         acoes={
           <LinkBotao
             href={`/admin/empreendimentos/${emp.id}/importar`}

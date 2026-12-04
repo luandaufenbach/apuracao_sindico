@@ -141,7 +141,7 @@ describe("apartamentos e compradores", () => {
         rotulo: "Ap 101",
         compradores: [{ id: c.comprador.c201, nome: "Invasor", documento: "" }],
       }),
-    ).rejects.toThrow(/não é deste apartamento/);
+    ).rejects.toThrow(/não é desta unidade/);
   });
 });
 

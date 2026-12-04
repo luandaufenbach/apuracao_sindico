@@ -41,7 +41,7 @@ export async function POST(
     throw new ErroHttp(
       409,
       jaVotaram.length === 0
-        ? "Um dos apartamentos já votou. Nenhum voto foi gravado."
+        ? "Uma das unidades já votou. Nenhum voto foi gravado."
         : `${jaVotaram.join("; ")} já ${jaVotaram.length === 1 ? "votou" : "votaram"}. Nenhum voto foi gravado.`,
     );
   });

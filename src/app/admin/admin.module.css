@@ -411,3 +411,25 @@ textarea.controle {
 .numeroDestaque .olho {
   color: var(--blue-100);
 }
+
+/* Toque: alvo de pelo menos 44 px (--hit-min). Links de texto ganham área de
+   toque com padding e margem negativa, sem mudar o espaçamento da tela. */
+@media (pointer: coarse) {
+  .link {
+    height: var(--hit-min);
+  }
+  .pequeno {
+    height: var(--hit-min);
+    font-size: 16px;
+  }
+  .marca,
+  .sub a,
+  a.linhaTitulo {
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+  .olho a {
+    padding-block: 14px;
+    margin-block: -14px;
+  }
+}
