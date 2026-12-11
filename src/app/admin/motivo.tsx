@@ -22,6 +22,7 @@ export function DialogoMotivo({
   aoConfirmar,
   podeConfirmar = true,
   dicaMotivo,
+  perigo = false,
   children,
 }: {
   titulo: string;
@@ -32,6 +33,8 @@ export function DialogoMotivo({
   aoConfirmar: (motivo: string) => Promise<void>;
   podeConfirmar?: boolean;
   dicaMotivo?: string;
+  /** Ação destrutiva: o botão de confirmar fica vermelho. */
+  perigo?: boolean;
   children?: ReactNode;
 }) {
   const id = useId();
@@ -70,6 +73,7 @@ export function DialogoMotivo({
           <Botao
             type="submit"
             form={id}
+            variante={perigo ? "perigo" : "primario"}
             carregando={enviando}
             disabled={!podeConfirmar}
           >

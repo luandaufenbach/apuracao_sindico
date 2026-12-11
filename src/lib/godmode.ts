@@ -31,6 +31,7 @@ export {
   type HistoricoVoto,
   type VotoEncontrado,
 } from "./buscar-votos";
+export { apagarEleicao, type EleicaoApagada } from "./apagar-eleicao";
 export { descreverAcoes } from "./descrever-acoes";
 export {
   type ApartamentoDoDocumento,

@@ -4,8 +4,11 @@ import estilos from "./botao.module.css";
 import { Icone, type NomeIcone } from "./icone";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** Um `primario` por tela; `secundario` (branco) para a segunda ação. */
-  variante?: "primario" | "secundario" | "contorno" | "fantasma";
+  /**
+   * Um `primario` por tela; `secundario` (branco) para a segunda ação;
+   * `perigo` (vermelho) só para ação destrutiva.
+   */
+  variante?: "primario" | "secundario" | "contorno" | "fantasma" | "perigo";
   /** 32, 40 e 48 px; no toque, p e m crescem para 44 px. */
   tamanho?: "p" | "m" | "g";
   larguraTotal?: boolean;

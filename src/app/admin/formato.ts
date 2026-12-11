@@ -90,6 +90,7 @@ export const NOME_ACAO: Record<string, string> = {
   "voto.anular": "Voto anulado",
   "voto.mover": "Voto movido",
   "eleicao.reabrir": "Votação reaberta",
+  "eleicao.apagar": "Eleição apagada",
   "eleicao.zerar": "Eleição zerada",
   "usuario.criar": "Usuário criado",
   "usuario.desativar": "Usuário desativado",
@@ -114,7 +115,6 @@ export const NOME_ACAO: Record<string, string> = {
   "sessao.sair": "Saiu do painel",
   // Exclusões feitas direto no banco de produção antes da tela de excluir.
   "empreendimento.apagar": "Empreendimento excluído",
-  "eleicao.apagar": "Eleição excluída",
   "usuario.apagar": "Usuário excluído",
   "usuario.editar": "Usuário editado",
 };

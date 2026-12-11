@@ -109,6 +109,18 @@
   }
 }
 
+/* Danger do Lumen: vermelho escuro sob texto branco. */
+.perigo {
+  background: var(--red-700);
+  color: var(--white);
+}
+@media (hover: hover) {
+  .perigo:hover:not(:disabled) {
+    color: var(--white);
+    background: #c42a31;
+  }
+}
+
 .fantasma {
   background: transparent;
   color: var(--text-primary);

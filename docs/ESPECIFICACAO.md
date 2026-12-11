@@ -113,6 +113,7 @@ Layout da planilha real do Res. São Lucas:
 - Anular voto (motivo obrigatório): o status vira `anulado` e o apartamento fica livre para votar de novo.
 - Mover voto para outro apartamento (motivo obrigatório). Falha se o destino já tem voto válido.
 - Reabrir votação encerrada (motivo obrigatório).
+- Apagar eleição (botão vermelho, motivo obrigatório e confirmação de que tudo se perde). Vale em qualquer status, mesmo com votos. Apaga junto, numa transação, os votos válidos e anulados, as situações, os candidatos e a eleição. O log de auditoria da eleição fica, desligado dela, e a exclusão entra no log com título e contagens. É o único jeito de apagar eleição com voto, e só existe no godmode.
 - Excluir empreendimento (motivo obrigatório e o nome digitado de novo para confirmar). Apaga junto, numa transação, apartamentos, compradores e eleições com candidatos e situações. Recusa se alguma eleição do empreendimento tem voto, válido ou anulado. O log de auditoria das eleições fica, desligado delas.
 - Auditoria: lista do `log_auditoria` com filtros.
 - Usuários: criar e desativar operadores e gods.
@@ -125,7 +126,7 @@ Layout da planilha real do Res. São Lucas:
 - **R4** — Documento com dígito verificador inválido não conta tentativa.
 - **R5** — Três documentos válidos que não conferem bloqueiam o apartamento até o operador desbloquear. O contador sobe com incremento atômico no banco.
 - **R6** — Documento de outro apartamento do empreendimento gera sugestão dos apartamentos certos e não conta tentativa. Um documento pode ter vários apartamentos.
-- **R7** — Voto, válido ou anulado, nunca é apagado pelo app.
+- **R7** — Voto, válido ou anulado, nunca é apagado pelo app, exceto ao apagar a eleição inteira pelo godmode.
 - **R8** — Toda ação de operador ou god grava log. Ação de godmode exige motivo.
 - **R9** — Não limitar por IP: o Wi-Fi do evento e o 4G das operadoras compartilham IP entre muitas pessoas.
 - **R10** — A API pública nunca devolve nome nem documento, apenas os 3 primeiros caracteres do documento na dica.
@@ -257,7 +258,7 @@ Login e logout, empreendimentos, importação (prévia e confirmação), apartam
 
 ### God (papel `god`)
 
-`eleicoes/[id]/voto-mesa` (`{ apartamentoIds, candidatoId, nome, documento, motivo }`), `eleicoes/[id]/votos-por-documento`, `eleicoes/[id]/votos` (buscar voto: `?apartamentoId=` ou `?comprovante=`), `votos/[id]/anular`, `votos/[id]/mover`, `eleicoes/[id]/reabrir`, `empreendimentos/[id]/excluir` (`{ motivo, confirmacao }`, só sem voto), `auditoria`, `usuarios` e `usuarios/[id]/desativar`. Toda ação recebe `{ motivo }` e devolve 403 para quem não é god.
+`eleicoes/[id]/voto-mesa` (`{ apartamentoIds, candidatoId, nome, documento, motivo }`), `eleicoes/[id]/votos-por-documento`, `eleicoes/[id]/votos` (buscar voto: `?apartamentoId=` ou `?comprovante=`), `votos/[id]/anular`, `votos/[id]/mover`, `eleicoes/[id]/reabrir`, `eleicoes/[id]/apagar`, `empreendimentos/[id]/excluir` (`{ motivo, confirmacao }`, só sem voto), `auditoria`, `usuarios` e `usuarios/[id]/desativar`. Toda ação recebe `{ motivo }` e devolve 403 para quem não é god.
 
 ## Segurança
 

@@ -9,6 +9,7 @@ import { ProvedorVocabulario } from "@/ui/vocabulario";
 
 import estilos from "../../../admin.module.css";
 import { Cabecalho, LinkBotao, SeloStatus } from "../../../pecas";
+import { Apagar } from "./apagar";
 import { Auditoria } from "./auditoria";
 import { Buscar } from "./buscar";
 import { Documentos } from "./documentos";
@@ -29,6 +30,7 @@ const ABAS = [
   { valor: "documentos", rotulo: "Votos por documento" },
   { valor: "votacao", rotulo: "Reabrir votação" },
   { valor: "auditoria", rotulo: "Auditoria" },
+  { valor: "apagar", rotulo: "Apagar eleição" },
 ] as const;
 type Aba = (typeof ABAS)[number]["valor"];
 
@@ -137,6 +139,13 @@ export function Godmode({
                     <Documentos documentos={documentos} />
                   )}
                   {valor === "votacao" && <Votacao eleicao={eleicao} />}
+                  {valor === "apagar" && (
+                    <Apagar
+                      eleicao={eleicao}
+                      votos={apartamentos.filter((a) => a.votou).length}
+                      candidatos={candidatos.length}
+                    />
+                  )}
                   {valor === "auditoria" && (
                     <Auditoria
                       eleicaoId={eleicao.id}

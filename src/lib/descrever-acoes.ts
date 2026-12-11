@@ -96,6 +96,25 @@ function descreverUsuario(d: Record<string, unknown>): string | null {
   return papel ? `${nome} (${papel === "god" ? "god" : "operador"})` : nome;
 }
 
+/** `"Título" · 12 votos, 1 anulado, 2 candidatos`; logs antigos só com o título. */
+function descreverEleicaoApagada(d: Record<string, unknown>): string | null {
+  const titulo = texto(d.titulo);
+  if (!titulo) return null;
+  const partes = (
+    [
+      [d.votos, "voto", "votos"],
+      [d.anulados, "anulado", "anulados"],
+      [d.candidatos, "candidato", "candidatos"],
+    ] as const
+  ).flatMap(([v, um, varios]) => {
+    const n = numero(v);
+    return n === null ? [] : [`${n} ${n === 1 ? um : varios}`];
+  });
+  return partes.length > 0
+    ? `"${titulo}" · ${partes.join(", ")}`
+    : `"${titulo}"`;
+}
+
 /** Como cada ação vira texto. Ação fora desta lista fica sem descrição. */
 const DESCRICOES = new Map<string, Descricao>([
   [
@@ -124,6 +143,7 @@ const DESCRICOES = new Map<string, Descricao>([
       return de && para ? `de ${de} para ${para}` : null;
     },
   ],
+  ["eleicao.apagar", descreverEleicaoApagada],
   [
     "eleicao.zerar",
     (d) => {

@@ -14,6 +14,7 @@ export const ACOES_GOD = [
   "voto.anular",
   "voto.mover",
   "eleicao.reabrir",
+  "eleicao.apagar",
   // O zerar saiu do app; a ação fica para os logs antigos.
   "eleicao.zerar",
   "usuario.criar",
