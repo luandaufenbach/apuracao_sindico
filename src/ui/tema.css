@@ -1,0 +1,50 @@
+/* Tons do app por cima dos tokens do Lumen (src/ui/lumen). O Lumen espelha as
+   superfícies e os textos no tema claro, mas os tons de status (-400) e o
+   Glow foram feitos para fundo preto. Aqui eles mudam com [data-theme]; o
+   layout raiz liga o tema claro. */
+:root {
+  /* Texto de status sobre a superfície ou sobre o fundo *-bg do status. */
+  --texto-sucesso: var(--green-400);
+  --texto-aviso: var(--amber-400);
+  --texto-perigo: var(--red-400);
+  --texto-info: var(--blue-300);
+
+  /* Barra fixa do admin e caixa do login, com o fundo passando por trás. */
+  --fundo-barra: rgba(0, 0, 0, 0.78);
+  --fundo-vidro: rgba(10, 11, 13, 0.88);
+  --sombra-overlay: var(--shadow-overlay);
+
+  /* Glow (src/ui/brilho.tsx): luz que nasce do escuro. */
+  --brilho-fundo: var(--black);
+  --brilho-horizonte: var(--gradient-horizon);
+  --brilho-halo: var(--gradient-halo);
+}
+
+[data-theme="light"] {
+  /* -700 dá contraste AA no branco e sobre os fundos *-bg. */
+  --texto-sucesso: var(--green-700);
+  --texto-aviso: var(--amber-700);
+  --texto-perigo: var(--red-700);
+  --texto-info: var(--blue-700);
+
+  --fundo-barra: rgba(255, 255, 255, 0.82);
+  --fundo-vidro: rgba(255, 255, 255, 0.9);
+  --sombra-overlay: var(--shadow-light-2);
+
+  /* No claro, a luz azul nasce do branco: mesma forma, sem o preto. */
+  --brilho-fundo: var(--white);
+  --brilho-horizonte: radial-gradient(
+    130% 85% at 50% 118%,
+    var(--blue-500) 0%,
+    var(--blue-200) 22%,
+    var(--blue-50) 46%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  --brilho-halo: radial-gradient(
+    150% 120% at 50% -42%,
+    var(--blue-500) 22%,
+    var(--blue-200) 38%,
+    var(--blue-50) 54%,
+    rgba(255, 255, 255, 0) 68%
+  );
+}

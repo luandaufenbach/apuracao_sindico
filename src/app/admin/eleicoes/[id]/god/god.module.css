@@ -139,7 +139,7 @@
   animation: surgir var(--duration-base) var(--ease-out);
 }
 .cabine::backdrop {
-  background: #000;
+  background: var(--bg-canvas, #fff);
 }
 @keyframes surgir {
   from {
@@ -173,7 +173,7 @@
   height: 48px;
   border-radius: var(--radius-control);
   background: var(--status-success-bg);
-  color: var(--green-400);
+  color: var(--texto-sucesso);
 }
 .candidatos {
   display: flex;
@@ -348,7 +348,7 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xs);
   background: var(--status-warning-bg);
-  color: var(--amber-400);
+  color: var(--texto-aviso);
   font-size: 14px;
   line-height: var(--leading-normal);
   overflow-wrap: anywhere;
@@ -419,11 +419,11 @@
   text-align: right;
 }
 .completo {
-  color: var(--green-400);
+  color: var(--texto-sucesso);
 }
 .fora {
   font-size: 11px;
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 .soCelular {
   display: none;

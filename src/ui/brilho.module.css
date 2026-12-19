@@ -1,10 +1,11 @@
-/* Glow do Lumen (components/surfaces/Glow.jsx): luz que nasce do escuro, com
-   grão. Um por tela; o texto fica sobre a parte escura do gradiente. */
+/* Glow do Lumen (components/surfaces/Glow.jsx): luz que nasce do fundo, com
+   grão. Um por tela; o texto fica sobre a parte lisa do gradiente. As cores
+   mudam com o tema (src/ui/tema.css). */
 .brilho {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: var(--black);
+  background-color: var(--brilho-fundo);
 }
 .camada,
 .grao {
@@ -21,11 +22,11 @@
 
 /* Horizonte: sobe da borda de baixo. */
 .horizonte .camada {
-  background: var(--gradient-horizon);
+  background: var(--brilho-horizonte);
 }
 /* Halo: arco que desce do topo. */
 .halo .camada {
-  background: var(--gradient-halo);
+  background: var(--brilho-halo);
 }
 /* Grade: linhas de 40 px com luz azul no topo, apagando nas bordas. */
 .grade .camada {
@@ -37,7 +38,10 @@
       rgba(12, 61, 128, 0.25) 45%,
       transparent 75%
     );
+  /* A grade são duas camadas (linhas e colunas): um tamanho para cada, e a
+     luz ocupa a tela inteira em vez de repetir a cada 40 px. */
   background-size:
+    var(--texture-grid-size),
     var(--texture-grid-size),
     100% 100%;
   -webkit-mask: radial-gradient(80% 70% at 50% 40%, #000, transparent);

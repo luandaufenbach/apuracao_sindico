@@ -61,7 +61,7 @@
 }
 .linhaCabecalho td {
   background: var(--status-info-bg);
-  color: var(--blue-200);
+  color: var(--texto-info);
 }
 .grupo,
 .todos {
@@ -85,15 +85,15 @@
 }
 .texto_info {
   font-size: 14px;
-  color: var(--blue-200);
+  color: var(--texto-info);
 }
 .texto_aviso {
   font-size: 14px;
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 .texto_perigo {
   font-size: 14px;
-  color: var(--red-400);
+  color: var(--texto-perigo);
 }
 .rotuloPrevia {
   flex: 0 0 180px;

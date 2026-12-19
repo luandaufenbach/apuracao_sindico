@@ -10,7 +10,7 @@
   gap: var(--space-6);
   min-height: var(--nav-height-mobile);
   padding: 0 clamp(16px, 3vw, 32px);
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--fundo-barra);
   -webkit-backdrop-filter: var(--blur-nav);
   backdrop-filter: var(--blur-nav);
   box-shadow: 0 1px 0 var(--border-subtle);
@@ -363,19 +363,19 @@ textarea.controle {
 }
 .alertaErro {
   background: var(--status-danger-bg);
-  color: var(--red-400);
+  color: var(--texto-perigo);
 }
 .alertaAviso {
   background: var(--status-warning-bg);
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 .alertaInfo {
   background: var(--status-info-bg);
-  color: var(--blue-200);
+  color: var(--texto-info);
 }
 .alertaSucesso {
   background: var(--status-success-bg);
-  color: var(--green-400);
+  color: var(--texto-sucesso);
 }
 
 /* --- Números em destaque (StatCard) ----------------------------------- */

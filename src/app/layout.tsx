@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import "@/ui/lumen/styles.css";
+import "@/ui/tema.css";
 
 export const metadata: Metadata = {
   title: "Apuração de síndico",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-theme="light">
       <body>{children}</body>
     </html>
   );

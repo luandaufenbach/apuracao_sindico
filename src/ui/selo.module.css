@@ -36,19 +36,19 @@
 }
 .sucesso {
   background: var(--status-success-bg);
-  color: var(--green-400);
+  color: var(--texto-sucesso);
 }
 .aviso {
   background: var(--status-warning-bg);
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 .perigo {
   background: var(--status-danger-bg);
-  color: var(--red-400);
+  color: var(--texto-perigo);
 }
 .info {
   background: var(--status-info-bg);
-  color: var(--blue-300);
+  color: var(--texto-info);
 }
 .info .ponto {
   box-shadow: 0 0 6px var(--blue-500);

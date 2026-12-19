@@ -234,13 +234,13 @@
   text-transform: uppercase;
 }
 .votou {
-  color: var(--green-400);
+  color: var(--texto-sucesso);
 }
 .mesa {
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 .bloqueado {
-  color: var(--red-400);
+  color: var(--texto-perigo);
 }
 
 /* --- Documento --------------------------------------------------------- */
@@ -299,7 +299,7 @@
   outline: 0;
   background: transparent;
   color: var(--text-primary);
-  caret-color: var(--blue-400);
+  caret-color: var(--focus-ring);
 }
 .erro {
   display: flex;
@@ -307,7 +307,7 @@
   gap: var(--space-2);
   font-size: var(--fs-body-sm);
   line-height: var(--leading-normal);
-  color: var(--red-400);
+  color: var(--texto-perigo);
 }
 .erro svg,
 .recado svg {
@@ -322,7 +322,7 @@
   background: var(--status-info-bg);
   font-size: var(--fs-body-sm);
   line-height: var(--leading-normal);
-  color: var(--blue-200);
+  color: var(--texto-info);
 }
 .nota {
   margin-top: var(--space-6);
@@ -353,7 +353,7 @@
 .sugestaoVotou {
   font-size: var(--fs-body-sm);
   line-height: var(--leading-normal);
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 
 /* --- Candidatos --------------------------------------------------------- */
@@ -447,19 +447,19 @@
 }
 .seloSucesso {
   background: var(--status-success-bg);
-  color: var(--green-400);
+  color: var(--texto-sucesso);
 }
 .seloAviso {
   background: var(--status-warning-bg);
-  color: var(--amber-400);
+  color: var(--texto-aviso);
 }
 .seloPerigo {
   background: var(--status-danger-bg);
-  color: var(--red-400);
+  color: var(--texto-perigo);
 }
 .seloInfo {
   background: var(--status-info-bg);
-  color: var(--blue-300);
+  color: var(--texto-info);
 }
 .codigoCaixa {
   display: flex;

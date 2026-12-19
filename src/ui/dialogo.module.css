@@ -9,15 +9,16 @@
   border-radius: var(--radius-sheet);
   background: var(--surface-1);
   color: var(--text-primary);
-  box-shadow: var(--shadow-overlay);
+  box-shadow: var(--sombra-overlay);
   font-family: var(--font-sans);
 }
 .dialogo[open] {
   animation: entrar var(--duration-slow) var(--ease-emphasized);
 }
-/* ::backdrop não herda variáveis em navegadores mais antigos: valores fixos. */
+/* ::backdrop não herda variáveis em navegadores mais antigos: o valor depois
+   da vírgula vale para eles. */
 .dialogo::backdrop {
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--surface-overlay, rgba(10, 11, 13, 0.48));
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
