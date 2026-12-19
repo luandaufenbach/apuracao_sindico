@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Entrar" };
 export default async function Login() {
   if (await usuarioAtual()) redirect("/admin");
   return (
-    <Brilho variante="halo" className={estilos.fundo}>
+    <Brilho variante="halo" escuro className={estilos.fundo}>
       <main className={estilos.caixa}>
         <div className={estilos.cabeca}>
           <span className={estilos.olho}>Painel da apuração</span>

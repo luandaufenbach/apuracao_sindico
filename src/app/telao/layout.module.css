@@ -1,0 +1,4 @@
+.escuro {
+  min-height: 100dvh;
+  background: var(--bg-canvas);
+}

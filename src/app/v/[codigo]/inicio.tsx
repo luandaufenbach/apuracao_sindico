@@ -66,7 +66,7 @@ export function Inicio({
   const aberta = eleicao.status === "aberta";
   return (
     <>
-      <Brilho className={e.heroi}>
+      <Brilho escuro className={e.heroi}>
         <span className={e.empreendimento}>{eleicao.empreendimento}</span>
         <h1 className={e.tituloEleicao}>{eleicao.titulo}</h1>
         {estado.selo}
